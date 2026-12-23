@@ -1,0 +1,2744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>矩阵管家 · 抖音多账号管理</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --text: #111827;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #dc2626;
+    --radius: 10px;
+  }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .app { display: flex; min-height: 100vh; }
+
+  .side {
+    width: 196px;
+    flex: 0 0 196px;
+    background: #fff;
+    border-right: 1px solid var(--border);
+    padding: 20px 12px 16px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand { font-size: 18px; font-weight: 700; padding: 0 10px 2px; }
+  .brand-sub { font-size: 12px; color: var(--muted); padding: 0 10px 18px; }
+  #nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+  #nav button {
+    text-align: left; border: 0; background: transparent; padding: 9px 12px;
+    border-radius: 8px; font-size: 14px; color: #374151; cursor: pointer; font-family: inherit;
+  }
+  #nav button:hover { background: #f3f4f6; }
+  #nav button.active { background: #eff6ff; color: var(--accent); font-weight: 600; }
+  .side-foot { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .side-btn {
+    border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 7px 10px;
+    font-size: 13px; cursor: pointer; font-family: inherit; color: #374151;
+  }
+  .side-btn:hover { background: #f9fafb; }
+  .tiny { font-size: 11px; color: #9ca3af; line-height: 1.5; padding: 2px 2px 0; }
+
+  .main { flex: 1; min-width: 0; padding: 24px 32px 48px; max-width: 1280px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .topbar h1 { font-size: 20px; margin: 0; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; margin-bottom: 16px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .stat .k { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .stat .v { font-size: 24px; font-weight: 700; line-height: 1.2; }
+  .stat .s { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: #374151; border-radius: 8px;
+    padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .btn:hover { background: #f9fafb; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.danger { color: var(--red); }
+  .btn.danger:hover { background: #fef2f2; border-color: #fecaca; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+  }
+  .badge.green { background: #dcfce7; color: #166534; }
+  .badge.blue { background: #dbeafe; color: #1e40af; }
+  .badge.amber { background: #fef3c7; color: #92400e; }
+  .badge.red { background: #fee2e2; color: #991b1b; }
+  .badge.gray { background: #f3f4f6; color: #4b5563; }
+  .tag { display: inline-block; background: #f3f4f6; border-radius: 6px; padding: 2px 8px; font-size: 12px; margin: 0 4px 4px 0; color: #374151; }
+
+  .form-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; align-items: flex-end; }
+  .form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  .form-row label.grow { flex: 1; min-width: 200px; }
+  .form-row label.check { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--text); padding-bottom: 8px; }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]), select {
+    border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px;
+    font-family: inherit; color: var(--text); background: #fff; min-width: 120px; outline: none;
+  }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):focus, select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+  }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .form-title { font-weight: 600; margin-bottom: 12px; }
+  .form-actions { display: flex; gap: 8px; }
+  .form-inline { display: flex; gap: 8px; margin-top: 12px; }
+  .form-inline input { flex: 1; max-width: 320px; }
+  .hint { font-size: 12px; color: var(--muted); }
+  .empty { color: var(--muted); font-size: 13px; padding: 18px 0; text-align: center; }
+  .steps { margin: 0; padding-left: 20px; line-height: 1.9; color: #374151; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; font-size: 13px; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; white-space: nowrap; }
+  tbody tr:hover { background: #fafafa; }
+  th.center, td.center { text-align: center; }
+  td.ops { white-space: nowrap; }
+  td.ops .btn + .btn { margin-left: 4px; }
+  .strong { font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .note-cell { max-width: 220px; word-break: break-word; color: #4b5563; }
+
+  .bar { height: 6px; background: #e5e7eb; border-radius: 999px; overflow: hidden; width: 100px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .15s; }
+  .bar.done i { background: var(--green); }
+  .fan-cell { display: flex; flex-direction: column; gap: 4px; }
+
+  .alert-list { display: flex; flex-direction: column; gap: 8px; }
+  .alert { display: flex; gap: 8px; align-items: flex-start; padding: 9px 12px; border-radius: 8px; font-size: 13px; background: #f9fafb; }
+  .alert.warn { background: #fffbeb; color: #92400e; }
+  .alert.info { background: #eff6ff; color: #1e40af; }
+  .alert .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-top: 7px; flex: 0 0 6px; }
+  .alert .grow { flex: 1; }
+
+  .prog-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; flex-wrap: wrap; }
+  .prog-row .name { width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .prog-row .bar { flex: 1; max-width: 260px; width: auto; min-width: 80px; }
+  .prog-row .num { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .risk-line { display: flex; align-items: center; gap: 8px; padding: 5px 0; flex-wrap: wrap; }
+
+  .sop-top { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+  .inline-field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .sop-summary { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .sop-table th.center { min-width: 110px; white-space: normal; }
+  .sop-table th .badge { margin-right: 5px; font-weight: 500; }
+  .sop-table td.na { background: #fafafa; }
+  .sop-table tr.group-row td { background: #f9fafb; font-weight: 600; font-size: 12px; color: #4b5563; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .tpl-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tpl-chip { display: inline-flex; align-items: center; gap: 4px; background: #f3f4f6; border-radius: 6px; padding: 3px 4px 3px 10px; font-size: 12px; color: #374151; }
+  .tpl-x { border: 0; background: transparent; cursor: pointer; font-size: 14px; line-height: 1; color: #6b7280; padding: 0 4px; font-family: inherit; }
+  .tpl-x:hover { color: var(--red); }
+
+  .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .cal-title { font-weight: 600; font-size: 15px; margin-right: 4px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .cal-dow { background: #f9fafb; padding: 7px 0; text-align: center; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .cal-cell { min-height: 92px; border-right: 1px solid #f0f1f3; border-bottom: 1px solid #f0f1f3; padding: 5px 6px; min-width: 0; }
+  .cal-cell:nth-child(7n) { border-right: 0; }
+  .cal-cell.muted-cell { background: #fafafa; }
+  .cal-cell.today { background: #eff6ff; }
+  .cal-day { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .cal-cell.today .cal-day { color: var(--accent); font-weight: 700; }
+  .cal-item { display: flex; align-items: center; gap: 4px; font-size: 12px; padding: 1px 0; min-width: 0; }
+  .cal-item i { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px; }
+  .cal-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal-more { font-size: 11px; color: var(--muted); padding-left: 10px; }
+
+  .chart { width: 100%; max-width: 760px; height: auto; display: block; }
+  .chart text { font-size: 11px; fill: #64748b; font-family: inherit; }
+  .chart text.warn { fill: #d97706; }
+
+  .funnel { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+  .funnel-step { flex: 1; min-width: 110px; background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; text-align: center; }
+  .funnel-step .fv { font-size: 22px; font-weight: 700; line-height: 1.3; }
+  .funnel-step .fk { font-size: 12px; color: var(--muted); }
+  .funnel .arrow { align-self: center; color: #9ca3af; }
+  .funnel-sub { font-size: 12px; color: var(--muted); margin: 12px 0 2px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px);
+    background: #111827; color: #fff; padding: 9px 18px; border-radius: 8px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; max-width: 80vw;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.warn { background: #92400e; }
+
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(17, 24, 39, .45); z-index: 60;
+    display: flex; align-items: flex-start; justify-content: center; padding: 8vh 16px 24px; overflow: auto;
+  }
+  .modal-mask[hidden] { display: none; }
+  .modal-card { width: min(600px, 100%); margin: 0; box-shadow: 0 18px 40px rgba(0, 0, 0, .18); }
+  .modal-card .form-row label.grow { flex: 1; min-width: 220px; }
+
+  .warm-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+  .warm-item:last-child { margin-bottom: 0; }
+  .warm-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .warm-head .btn { margin-left: auto; }
+  .warm-day { border-top: 1px solid #f0f1f3; margin-top: 10px; padding-top: 8px; }
+  .warm-day.cur { border: 1px solid #93c5fd; background: #f8fbff; border-radius: 8px; padding: 8px 10px; }
+  .warm-day.done { border: 1px solid #bbf7d0; background: #f6fef9; border-radius: 8px; padding: 8px 10px; }
+  .warm-day.locked { opacity: .62; background: #fafafa; border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; }
+  .warm-task.locked { cursor: default; }
+  .warm-day.locked input { cursor: not-allowed; }
+  .warm-day-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .warm-task { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; padding: 3px 0; cursor: pointer; }
+  .warm-task input { margin-top: 2px; flex: 0 0 16px; }
+  .warm-metric { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; }
+  .warm-day .warm-metric input[type=number] { width: 90px; min-width: 90px; }
+
+  @media (max-width: 900px) {
+    .side { width: 150px; flex-basis: 150px; }
+    .main { padding: 18px 16px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">矩阵管家</div>
+    <div class="brand-sub">抖音多账号管理</div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div id="cloudBox"></div>
+      <div id="fileBox"></div>
+      <button class="side-btn" type="button" data-action="export">导出备份</button>
+      <button class="side-btn" type="button" data-action="import">导入备份</button>
+      <div class="tiny">未关联数据文件时，数据只保存在本机浏览器；换电脑或清缓存前请先导出。</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><h1 id="pageTitle"></h1></header>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+<div id="cloudModal" class="modal-mask" hidden>
+  <form class="card modal-card" data-form="cloud-config">
+    <div class="form-title">云端数据（GitHub 私有仓库）</div>
+    <div class="form-row">
+      <label class="grow">仓库（owner/repo）<input name="repo" required placeholder="komorebi-zephyr/douyin-data"></label>
+      <label>分支<input name="branch" placeholder="main"></label>
+      <label>文件路径<input name="path" placeholder="data.json"></label>
+    </div>
+    <div class="form-row">
+      <label class="grow">GitHub Token（Fine-grained，仅 Contents 读写）<input type="password" name="token" autocomplete="off" placeholder="github_pat_..."></label>
+    </div>
+    <div class="hint" style="margin-bottom:10px">Token 只保存在本机浏览器 localStorage；数据仓库需为私有仓库，Token 只授权该仓库 Contents 读写。创建入口：GitHub → Settings → Developer settings → Fine-grained tokens。配置后本机修改会自动提交到仓库，其他设备打开同一页面会自动同步。</div>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">保存并连接</button>
+      <button class="btn" type="button" data-action="cloud-cancel">取消</button>
+    </div>
+  </form>
+</div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'douyin_matrix_v1';
+  const UI_KEY = 'douyin_matrix_ui_v1';
+  const FAN_TARGET = 50;
+
+  const SCHED_STATUS = {
+    idea: { label: '选题', color: '#64748b' },
+    shoot: { label: '待拍', color: '#d97706' },
+    edit: { label: '待剪', color: '#7c3aed' },
+    ready: { label: '待发', color: '#0284c7' },
+    done: { label: '已发', color: '#16a34a' },
+  };
+  const LINK_METHODS = {
+    duet: { label: '合拍', ok: true },
+    at: { label: '@ 提及', ok: true },
+    home: { label: '主页推荐', ok: true },
+    live: { label: '直播连麦', ok: true },
+    other: { label: '其他（有风险）', ok: false },
+  };
+  const ROLE_LABELS = { A: 'A', B: 'B', T: '新号' };
+  const ROLE_SCOPES = { A: 'A', B: 'B', T: '新号', ALL: '通用' };
+  const ROLE_FULL = { A: 'A 生产号', B: 'B 老号', T: '新号' };
+  const DEVICE_OPTIONS = ['iPhone 13mini', 'iPhone SE', '小米6', 'iPad', 'MacBook'];
+  const B_WEEK_TARGET = 7;
+  const WARM_VISITOR_TARGET = 99;
+  const WARM_COLLECT_TARGET = 10;
+  const WARM_TASKS = {
+    1: [
+      { key: 'nofill', text: '头像、昵称、资料先不填' },
+      { key: 'watch', text: '刷推荐页 10–20 分钟，完播大爆款' },
+      { key: 'comment', text: '发神评论 1 条以上（可复制高赞有趣评论）' },
+    ],
+    2: [
+      { key: 'position', text: '确定账号定位 / 品类，并填到账号资料里' },
+      { key: 'benchmark', text: '搜关键词刷对标爆款：完播、进主页、点赞收藏转发' },
+      { key: 'collect', text: '收藏 10 个以上同类对标作品' },
+    ],
+    3: [
+      { key: 'avatar', text: '改年轻向头像（年龄改 18–30）' },
+      { key: 'nickname', text: '昵称改简洁明了，去掉特殊符号' },
+      { key: 'profile', text: '按账号定位完善资料' },
+      { key: 'post', text: '再活跃一天，或发布首条作品' },
+    ],
+  };
+  const RISK_TYPES = {
+    limit: '限流',
+    violation: '违规',
+    device: '设备/IP 切换',
+    other: '其他',
+  };
+  const RISK_BADGE = { limit: 'amber', violation: 'red', device: 'amber', other: 'gray' };
+  const TABS = [
+    { id: 'overview', label: '总览' },
+    { id: 'accounts', label: '账号' },
+    { id: 'devices', label: '设备' },
+    { id: 'sop', label: '日常 SOP' },
+    { id: 'schedule', label: '排期日历' },
+    { id: 'stats', label: '数据记录' },
+    { id: 'links', label: '导流关系' },
+    { id: 'risks', label: '风控记录' },
+  ];
+
+  // ---------- utils ----------
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function toDateStr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayStr() { return toDateStr(new Date()); }
+  function isDateStr(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const p = s.split('-').map(Number);
+    const dt = new Date(p[0], p[1] - 1, p[2]);
+    return dt.getFullYear() === p[0] && dt.getMonth() === p[1] - 1 && dt.getDate() === p[2];
+  }
+  function int(v) { const n = parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : 0; }
+  function trim(v) { return String(v == null ? '' : v).trim(); }
+  function clampNum(v, min, max, fallback) {
+    const n = parseInt(v, 10);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  // ---------- state ----------
+  function defaultTemplates() {
+    return [
+      { id: uid(), name: '互动 30 分钟（评论同领域、看直播 10–15 分钟、回复评论）', role: 'ALL' },
+      { id: uid(), name: '发布 1–2 条非营销内容（真人出镜，不挂链接）', role: 'A' },
+      { id: uid(), name: '挂链接作品与不挂链接内容交替发布', role: 'A' },
+      { id: uid(), name: '给名下 A 号导流 1 次（合拍/@/主页/连麦）', role: 'B' },
+      { id: uid(), name: '完成今日「新号 3 天起号流程」任务', role: 'T' },
+    ];
+  }
+
+  function DEFAULTS() {
+    return {
+      version: 1,
+      accounts: [],
+      devices: [],
+      sopTemplates: defaultTemplates(),
+      sopRecords: {},
+      warmChecks: {},
+      warmMetrics: {},
+      schedule: [],
+      stats: [],
+      links: [],
+      risks: [],
+      events: [],
+      updatedAt: 0,
+    };
+  }
+
+  function normalizeState(raw) {
+    const d = DEFAULTS();
+    if (!raw || typeof raw !== 'object') return d;
+    const arr = function (v) { return Array.isArray(v) ? v : []; };
+    const str = function (v) { return v == null ? '' : String(v); };
+
+    d.accounts = arr(raw.accounts).map(function (a) {
+      return {
+        id: str(a && a.id) || uid(),
+        nickname: str(a && a.nickname),
+        douyinId: str(a && a.douyinId),
+        role: a && ROLE_LABELS[a.role] ? a.role : 'A',
+        fans: int(a && a.fans),
+        phone: str(a && a.phone),
+        regDate: isDateStr(a && a.regDate) ? a.regDate : '',
+        warmStartDate: isDateStr(a && a.warmStartDate) ? a.warmStartDate : '',
+        positioning: str(a && a.positioning),
+        realname: !!(a && a.realname),
+        deviceId: str(a && a.deviceId),
+        note: str(a && a.note),
+        createdAt: str(a && a.createdAt),
+      };
+    });
+
+    d.devices = arr(raw.devices).map(function (x) {
+      return { id: str(x && x.id) || uid(), name: str(x && x.name), sim: str(x && x.sim), network: str(x && x.network) };
+    }).filter(function (x) { return x.name; });
+    const devIds = new Set(d.devices.map(function (x) { return x.id; }));
+    d.accounts.forEach(function (a) { if (a.deviceId && !devIds.has(a.deviceId)) a.deviceId = ''; });
+
+    if (Array.isArray(raw.sopTemplates)) {
+      const oldSchema = raw.sopTemplates.length > 0 && raw.sopTemplates.every(function (t) { return !t || t.role == null; });
+      const mapped = raw.sopTemplates
+        .filter(function (t) { return t && trim(t.name); })
+        .map(function (t) {
+          return { id: str(t.id) || uid(), name: trim(t.name), role: ROLE_SCOPES[t.role] ? t.role : 'A' };
+        });
+      if (oldSchema) {
+        DEFAULTS().sopTemplates.forEach(function (t) {
+          if (t.role === 'B' || t.role === 'T') mapped.push(t);
+        });
+      }
+      d.sopTemplates = mapped;
+    }
+
+    if (raw.sopRecords && typeof raw.sopRecords === 'object') {
+      const out = {};
+      Object.keys(raw.sopRecords).forEach(function (date) {
+        const byAcc = raw.sopRecords[date];
+        if (!isDateStr(date) || !byAcc || typeof byAcc !== 'object') return;
+        const day = {};
+        Object.keys(byAcc).forEach(function (accId) {
+          const byTpl = byAcc[accId];
+          if (!byTpl || typeof byTpl !== 'object') return;
+          const rec = {};
+          Object.keys(byTpl).forEach(function (tplId) { if (byTpl[tplId] === true) rec[tplId] = true; });
+          if (Object.keys(rec).length) day[accId] = rec;
+        });
+        if (Object.keys(day).length) out[date] = day;
+      });
+      d.sopRecords = out;
+    }
+
+    if (raw.warmChecks && typeof raw.warmChecks === 'object') {
+      const out = {};
+      Object.keys(raw.warmChecks).forEach(function (accId) {
+        const byDay = raw.warmChecks[accId];
+        if (!byDay || typeof byDay !== 'object') return;
+        const rec = {};
+        ['1', '2', '3'].forEach(function (dayKey) {
+          const day = byDay[dayKey];
+          if (!day || typeof day !== 'object') return;
+          const checks = {};
+          WARM_TASKS[dayKey].forEach(function (task) { if (day[task.key] === true) checks[task.key] = true; });
+          if (Object.keys(checks).length) rec[dayKey] = checks;
+        });
+        if (Object.keys(rec).length) out[accId] = rec;
+      });
+      d.warmChecks = out;
+    }
+
+    if (raw.warmMetrics && typeof raw.warmMetrics === 'object') {
+      const out = {};
+      Object.keys(raw.warmMetrics).forEach(function (accId) {
+        const m = raw.warmMetrics[accId];
+        if (!m || typeof m !== 'object') return;
+        const visitors = int(m.visitors), collects = int(m.collects);
+        if (visitors || collects) out[accId] = { visitors: visitors, collects: collects };
+      });
+      d.warmMetrics = out;
+    }
+
+    d.schedule = arr(raw.schedule).map(function (s) {
+      return {
+        id: str(s && s.id) || uid(),
+        accountId: str(s && s.accountId),
+        date: isDateStr(s && s.date) ? s.date : todayStr(),
+        title: trim(s && s.title),
+        status: SCHED_STATUS[s && s.status] ? s.status : 'idea',
+      };
+    }).filter(function (s) { return s.title && s.accountId; });
+
+    d.stats = arr(raw.stats).map(function (s) {
+      return {
+        id: str(s && s.id) || uid(),
+        accountId: str(s && s.accountId),
+        date: isDateStr(s && s.date) ? s.date : todayStr(),
+        fans: int(s && s.fans),
+        plays: int(s && s.plays),
+        likes: int(s && s.likes),
+      };
+    }).filter(function (s) { return s.accountId; });
+
+    d.links = arr(raw.links).map(function (l) {
+      return {
+        id: str(l && l.id) || uid(),
+        fromId: str(l && l.fromId),
+        toId: str(l && l.toId),
+        method: LINK_METHODS[l && l.method] ? l.method : 'other',
+        date: isDateStr(l && l.date) ? l.date : todayStr(),
+        note: str(l && l.note),
+      };
+    }).filter(function (l) { return l.fromId && l.toId; });
+
+    d.risks = arr(raw.risks).map(function (r) {
+      return {
+        id: str(r && r.id) || uid(),
+        accountId: str(r && r.accountId),
+        date: isDateStr(r && r.date) ? r.date : todayStr(),
+        type: RISK_TYPES[r && r.type] ? r.type : 'other',
+        note: str(r && r.note),
+      };
+    }).filter(function (r) { return r.accountId; });
+
+    d.events = arr(raw.events).map(function (ev) {
+      return {
+        id: str(ev && ev.id) || uid(),
+        accountId: str(ev && ev.accountId),
+        date: isDateStr(ev && ev.date) ? ev.date : todayStr(),
+        ts: Number.isFinite(ev && ev.ts) ? ev.ts : 0,
+        text: str(ev && ev.text).replace(/养号/g, '新号'),
+      };
+    }).filter(function (ev) { return ev.accountId && ev.text; });
+
+    d.updatedAt = Number(raw.updatedAt) > 0 ? Math.floor(Number(raw.updatedAt)) : 0;
+    return d;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return DEFAULTS();
+      return normalizeState(JSON.parse(raw));
+    } catch (e) {
+      return DEFAULTS();
+    }
+  }
+  function saveState() {
+    state.updatedAt = Date.now();
+    saveLocalState();
+    scheduleFileWrite();
+    scheduleCloudWrite();
+  }
+  function saveLocalState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) { toast('保存失败：浏览器存储不可用', 'warn'); }
+  }
+
+  function defaultUi() {
+    const now = new Date();
+    return {
+      tab: 'overview',
+      sopDate: todayStr(),
+      schedYear: now.getFullYear(),
+      schedMonth: now.getMonth(),
+      schedAccountId: '',
+      statAccountId: '',
+    };
+  }
+  function loadUi() {
+    const base = defaultUi();
+    try {
+      const raw = localStorage.getItem(UI_KEY);
+      if (!raw) return base;
+      const p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return base;
+      if (TABS.some(function (t) { return t.id === p.tab; })) base.tab = p.tab;
+      if (isDateStr(p.sopDate)) base.sopDate = p.sopDate;
+      base.schedYear = clampNum(p.schedYear, 2000, 2100, base.schedYear);
+      base.schedMonth = clampNum(p.schedMonth, 0, 11, base.schedMonth);
+      if (typeof p.schedAccountId === 'string') base.schedAccountId = p.schedAccountId;
+      if (typeof p.statAccountId === 'string') base.statAccountId = p.statAccountId;
+      return base;
+    } catch (e) {
+      return base;
+    }
+  }
+  function saveUi() {
+    try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {}
+  }
+
+  let state = loadState();
+  let ui = loadUi();
+  const tmp = { editAccountId: null, editDeviceId: null, editSchedId: null };
+
+  // ---------- 数据文件（File System Access API，直接读写项目里的 data.json） ----------
+  const FILE_DB = 'douyin_matrix_files';
+  const FILE_TYPES = [{ description: 'JSON 数据文件', accept: { 'application/json': ['.json'] } }];
+  const PREV_KEY = 'douyin_matrix_prev_v1';
+  const dataFile = { handle: null, name: '', status: 'off', lastSaved: null };
+
+  function savePrevSnapshot(text, label) {
+    if (!trim(text)) return;
+    try {
+      localStorage.setItem(PREV_KEY, JSON.stringify({ name: dataFile.name || 'data.json', savedAt: Date.now(), label: label || '', text: text }));
+    } catch (e) {}
+  }
+  function loadPrevSnapshot() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PREV_KEY) || 'null');
+      return p && typeof p.text === 'string' && p.text ? p : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function fileTimeLabel(ms) {
+    if (!ms) return '时间未知';
+    const d = new Date(ms);
+    return (d.getMonth() + 1) + '-' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function fileApiOk() {
+    return typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function';
+  }
+  function fileTime(d) {
+    return d ? pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) : '';
+  }
+  function idbOpen() {
+    return new Promise(function (resolve, reject) {
+      const req = indexedDB.open(FILE_DB, 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function idbGet(key) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction('kv', 'readonly');
+        const r = tx.objectStore('kv').get(key);
+        r.onsuccess = function () { resolve(r.result); };
+        r.onerror = function () { reject(r.error); };
+      });
+    }).catch(function () { return null; });
+  }
+  function idbSet(key, val) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, key);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    }).catch(function () {});
+  }
+
+  function renderFileBox() {
+    const box = document.getElementById('fileBox');
+    if (!box) return;
+    if (!fileApiOk()) {
+      box.innerHTML = '<div class="tiny">当前浏览器不支持直接读写本地文件（需 Chrome / Edge 桌面版），可继续用导出 / 导入备份。</div>';
+      return;
+    }
+    if (!dataFile.handle) {
+      box.innerHTML =
+        '<button class="side-btn" type="button" data-action="bind-file">关联数据文件</button>' +
+        '<button class="side-btn" type="button" data-action="create-file">新建数据文件</button>' +
+        '<div class="tiny">关联项目目录里的 data.json 后，每次修改会自动写回该文件。</div>';
+      return;
+    }
+    if (dataFile.status === 'need-permission') {
+      box.innerHTML =
+        '<div class="tiny">数据文件：' + esc(dataFile.name) + '（待授权）</div>' +
+        '<button class="side-btn" type="button" data-action="restore-file">恢复连接</button>' +
+        '<button class="side-btn" type="button" data-action="unlink-file">解除关联</button>';
+      return;
+    }
+    const st = cloudEnabled() ? '已暂停（云端模式）' : dataFile.status === 'error' ? '写入失败' : dataFile.status === 'invalid' ? '文件内容异常' : '自动保存' + (dataFile.lastSaved ? ' ' + fileTime(dataFile.lastSaved) : '');
+    const prev = loadPrevSnapshot();
+    box.innerHTML =
+      '<div class="tiny">数据文件：' + esc(dataFile.name) + ' · ' + st + '</div>' +
+      (prev ? '<button class="side-btn" type="button" data-action="restore-prev">恢复上一版 ' + fileTime(new Date(prev.savedAt)).slice(0, 5) + '</button>' : '') +
+      '<button class="side-btn" type="button" data-action="unlink-file">解除关联</button>';
+  }
+
+  let fileWriteTimer = null;
+  let fileWriting = Promise.resolve();
+  function scheduleFileWrite() {
+    if (!dataFile.handle || cloudEnabled()) return;
+    clearTimeout(fileWriteTimer);
+    fileWriteTimer = setTimeout(function () { fileWriteTimer = null; writeDataFile(); }, 400);
+  }
+  function writeDataFile() {
+    fileWriting = fileWriting.then(async function () {
+      const handle = dataFile.handle;
+      if (!handle || cloudEnabled()) return;
+      try {
+        const perm = await handle.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') { dataFile.status = 'need-permission'; renderFileBox(); return; }
+        const next = JSON.stringify(state, null, 2);
+        try {
+          const cur = await (await handle.getFile()).text();
+          if (trim(cur) && cur !== next) savePrevSnapshot(cur);
+        } catch (e) {}
+        const w = await handle.createWritable();
+        await w.write(next);
+        await w.close();
+        dataFile.status = 'linked';
+        dataFile.lastSaved = new Date();
+      } catch (e) {
+        dataFile.status = 'error';
+        toast('写入数据文件失败：' + dataFile.name, 'warn');
+      }
+      renderFileBox();
+    });
+    return fileWriting;
+  }
+
+  function parseStateText(text) {
+    if (!trim(text)) return null;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    } catch (e) {}
+    return undefined;
+  }
+  function applyLoadedState(parsed) {
+    state = normalizeState(parsed);
+    tmp.editAccountId = tmp.editDeviceId = tmp.editSchedId = null;
+    saveLocalState();
+    clampUi();
+    saveUi();
+    render();
+  }
+  function sameContent(parsed) {
+    try {
+      const a = normalizeState(parsed), b = normalizeState(state);
+      a.updatedAt = 0; b.updatedAt = 0;
+      return JSON.stringify(a) === JSON.stringify(b);
+    } catch (e) {
+      return false;
+    }
+  }
+  function stateIsEmpty() {
+    return !state.accounts.length && !state.devices.length && !state.schedule.length &&
+      !state.stats.length && !state.links.length && !state.risks.length &&
+      !state.events.length && !Object.keys(state.sopRecords).length;
+  }
+
+  // 读取文件并与本地比较，较新的一方为准；无法判断时让用户选择，落败一方存入「上一版」
+  async function reconcileWithFile() {
+    const handle = dataFile.handle;
+    if (!handle) return 'none';
+    let file, text;
+    try {
+      file = await handle.getFile();
+      text = await file.text();
+    } catch (e) {
+      dataFile.status = 'error';
+      renderFileBox();
+      toast('读取数据文件失败', 'warn');
+      return 'error';
+    }
+    const parsed = parseStateText(text);
+    if (parsed === null) {
+      await writeDataFile();
+      return 'wrote';
+    }
+    if (parsed === undefined) {
+      dataFile.status = 'invalid';
+      renderFileBox();
+      toast('数据文件内容无法解析，已保留当前数据', 'warn');
+      return 'invalid';
+    }
+    if (stateIsEmpty()) {
+      applyLoadedState(parsed);
+      dataFile.status = 'linked';
+      renderFileBox();
+      toast('已载入 ' + dataFile.name);
+      return 'loaded';
+    }
+    if (sameContent(parsed)) {
+      if (parsed.updatedAt && (!state.updatedAt || parsed.updatedAt > state.updatedAt)) {
+        state.updatedAt = parsed.updatedAt;
+        saveLocalState();
+      }
+      return 'same';
+    }
+    const fileTs = Number(parsed.updatedAt) > 0 ? Number(parsed.updatedAt) : (file.lastModified || 0);
+    const localTs = state.updatedAt || 0;
+    if (localTs > 0 && fileTs > localTs) {
+      savePrevSnapshot(JSON.stringify(state, null, 2), '本地浏览器数据');
+      applyLoadedState(parsed);
+      toast('数据文件较新，已载入 ' + dataFile.name);
+      return 'loaded';
+    }
+    if (localTs > 0 && fileTs < localTs) {
+      await writeDataFile();
+      toast('本地数据较新，已写回 ' + dataFile.name);
+      return 'wrote';
+    }
+    const useFile = confirm(
+      '数据文件与浏览器数据不一致，无法自动判断新旧：\n\n' +
+      '文件：' + fileTimeLabel(fileTs) + '（' + ((parsed.accounts || []).length) + ' 个账号）\n' +
+      '浏览器：' + fileTimeLabel(localTs) + '（' + state.accounts.length + ' 个账号）\n\n' +
+      '点「确定」：用文件数据覆盖浏览器（浏览器数据会存为上一版）\n' +
+      '点「取消」：保留浏览器数据并写回文件（文件内容会存为上一版）'
+    );
+    if (useFile) {
+      savePrevSnapshot(JSON.stringify(state, null, 2), '本地浏览器数据');
+      applyLoadedState(parsed);
+      toast('已用文件数据覆盖浏览器数据');
+      return 'loaded';
+    }
+    await writeDataFile();
+    toast('已保留浏览器数据并写回文件');
+    return 'wrote';
+  }
+
+  async function restorePrevFile() {
+    const prev = loadPrevSnapshot();
+    if (!prev) { toast('没有上一版备份', 'warn'); return; }
+    const parsed = parseStateText(prev.text);
+    if (!parsed) { toast('上一版备份无效', 'warn'); return; }
+    if (!confirm('用上一版（' + fileTimeLabel(prev.savedAt) + (prev.label ? ' · ' + prev.label : '') + '）替换当前数据？\n当前数据会存为新的上一版。')) return;
+    savePrevSnapshot(JSON.stringify(state, null, 2), '恢复前');
+    state = normalizeState(parsed);
+    tmp.editAccountId = tmp.editDeviceId = tmp.editSchedId = null;
+    state.updatedAt = Date.now();
+    saveLocalState();
+    clampUi();
+    saveUi();
+    render();
+    if (cloudEnabled()) await pushCloudNow();
+    else if (dataFile.handle) await writeDataFile();
+    renderFileBox();
+    renderCloudBox();
+    toast('已恢复到上一版');
+  }
+
+  async function attachHandle(handle, mode) {
+    if (cloudEnabled()) { toast('已开启云端数据，先在侧边栏断开云端再关联本地文件', 'warn'); return; }
+    try {
+      let perm = await handle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') { toast('未获得文件读写权限', 'warn'); return; }
+    } catch (e) { toast('无法访问该文件', 'warn'); return; }
+    if (mode === 'create') {
+      let text = '';
+      try { text = await (await handle.getFile()).text(); } catch (e) {}
+      if (trim(text) && !confirm('「' + handle.name + '」已存在且有内容，是否用当前页面数据覆盖？')) return;
+    }
+    dataFile.handle = handle;
+    dataFile.name = handle.name;
+    dataFile.status = 'linked';
+    dataFile.lastSaved = null;
+    await idbSet('dataFile', handle);
+    if (mode === 'create') {
+      await writeDataFile();
+      renderFileBox();
+      toast('已关联 ' + handle.name + '，修改会自动写回');
+    } else {
+      const res = await reconcileWithFile();
+      renderFileBox();
+      if (res === 'same') toast('已关联 ' + handle.name + '，数据一致');
+    }
+  }
+
+  async function bindFile() {
+    if (!fileApiOk()) return;
+    let handles;
+    try {
+      handles = await window.showOpenFilePicker({ multiple: false, types: FILE_TYPES });
+    } catch (e) { return; }
+    if (handles && handles[0]) await attachHandle(handles[0], 'open');
+  }
+  async function createFile() {
+    if (!fileApiOk()) return;
+    let handle;
+    try {
+      handle = await window.showSaveFilePicker({ suggestedName: 'data.json', types: FILE_TYPES });
+    } catch (e) { return; }
+    if (handle) await attachHandle(handle, 'create');
+  }
+  async function restoreFile() {
+    const handle = dataFile.handle;
+    if (!handle) return;
+    if (cloudEnabled()) { toast('已开启云端数据，本地文件写入已暂停', 'warn'); return; }
+    try {
+      let perm = await handle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') { toast('未获得文件读写权限', 'warn'); return; }
+    } catch (e) { toast('无法访问该文件', 'warn'); return; }
+    dataFile.status = 'linked';
+    await idbSet('dataFile', handle);
+    const res = await reconcileWithFile();
+    renderFileBox();
+    if (res === 'same') toast('已恢复连接：' + dataFile.name);
+  }
+  async function unlinkFile() {
+    if (!confirm('解除与「' + dataFile.name + '」的关联？解除后修改不再写回该文件（浏览器缓存仍保留）。')) return;
+    clearTimeout(fileWriteTimer);
+    dataFile.handle = null;
+    dataFile.name = '';
+    dataFile.status = 'off';
+    dataFile.lastSaved = null;
+    await idbSet('dataFile', null);
+    renderFileBox();
+    toast('已解除关联');
+  }
+  async function initFile() {
+    renderFileBox();
+    if (!fileApiOk()) return;
+    const handle = await idbGet('dataFile');
+    if (!handle || typeof handle.queryPermission !== 'function') return;
+    dataFile.handle = handle;
+    dataFile.name = handle.name || 'data.json';
+    if (cloudEnabled()) {
+      dataFile.status = 'linked';
+      renderFileBox();
+      return;
+    }
+    try {
+      const perm = await handle.queryPermission({ mode: 'readwrite' });
+      if (perm === 'granted') {
+        dataFile.status = 'linked';
+        await reconcileWithFile();
+      } else {
+        dataFile.status = 'need-permission';
+      }
+    } catch (e) {
+      dataFile.status = 'need-permission';
+    }
+    renderFileBox();
+  }
+
+  // ---------- 云端数据（GitHub 私有仓库 Contents API） ----------
+  const CLOUD_KEY = 'douyin_github_v1';
+  function loadCloudCfg() {
+    const def = { repo: '', branch: 'main', path: 'data.json', token: '' };
+    try {
+      const p = JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null');
+      if (!p || typeof p !== 'object') return def;
+      return {
+        repo: typeof p.repo === 'string' ? p.repo.trim() : '',
+        branch: (typeof p.branch === 'string' && p.branch.trim()) || 'main',
+        path: (typeof p.path === 'string' && p.path.trim().replace(/^\/+/, '')) || 'data.json',
+        token: typeof p.token === 'string' ? p.token.trim() : '',
+      };
+    } catch (e) { return def; }
+  }
+  let cloudCfg = loadCloudCfg();
+  const cloud = { enabled: false, sha: '', lastText: '', status: 'off', lastSaved: null, lastError: '' };
+  let cloudWriteTimer = null;
+  let cloudPending = false;
+  let cloudQueue = Promise.resolve();
+  let lastCloudCheck = 0;
+
+  function cloudEnabled() {
+    return !!(cloud.enabled && cloudCfg.repo && cloudCfg.token);
+  }
+  function cloudApiUrl(cfg) {
+    const parts = cfg.repo.split('/');
+    return 'https://api.github.com/repos/' + encodeURIComponent(parts[0] || '') + '/' + encodeURIComponent(parts[1] || '') +
+      '/contents/' + cfg.path.split('/').map(encodeURIComponent).join('/');
+  }
+  function b64EncodeUtf8(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+  function b64DecodeUtf8(b64) {
+    const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+  async function githubErrMessage(res) {
+    try {
+      const j = await res.json();
+      if (j && j.message) return String(j.message);
+    } catch (e) {}
+    return 'HTTP ' + res.status;
+  }
+  async function checkRepoAccess(cfg) {
+    const parts = cfg.repo.split('/');
+    let res;
+    try {
+      res = await fetch('https://api.github.com/repos/' + encodeURIComponent(parts[0] || '') + '/' + encodeURIComponent(parts[1] || ''), {
+        headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json' },
+        cache: 'no-store',
+      });
+    } catch (e) { return { ok: false, network: true }; }
+    if (res.status === 401 || res.status === 403) return { ok: false, auth: true, message: 'Token 无效或无权限' };
+    if (res.status === 404) return { ok: false, auth: true, message: '仓库不存在或 Token 无权限' };
+    if (!res.ok) return { ok: false, status: res.status, message: await githubErrMessage(res) };
+    return { ok: true };
+  }
+  async function readCloudFile(cfg) {
+    let res;
+    try {
+      res = await fetch(cloudApiUrl(cfg) + '?ref=' + encodeURIComponent(cfg.branch || 'main'), {
+        headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json' },
+        cache: 'no-store',
+      });
+    } catch (e) { return { ok: false, network: true }; }
+    if (res.status === 404) {
+      const repo = await checkRepoAccess(cfg);
+      if (!repo.ok) return repo;
+      return { ok: false, notFound: true };
+    }
+    if (res.status === 401 || res.status === 403) return { ok: false, auth: true, status: res.status, message: 'Token 无效或无仓库权限' };
+    if (!res.ok) return { ok: false, status: res.status, message: await githubErrMessage(res) };
+    let data;
+    try { data = await res.json(); } catch (e) { return { ok: false, message: '云端响应解析失败' }; }
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !data.sha) return { ok: false, message: '云端文件信息异常' };
+    let text = '';
+    if (data.content) {
+      try { text = b64DecodeUtf8(data.content); } catch (e) { return { ok: false, message: '云端文件解码失败' }; }
+    } else if (data.size > 0) {
+      return { ok: false, message: '云端文件超过 1MB，暂不支持' };
+    }
+    return { ok: true, text: text, sha: data.sha };
+  }
+  async function writeCloudFile(cfg, text, sha) {
+    const body = {
+      message: '更新矩阵数据 ' + new Date().toLocaleString('zh-CN', { hour12: false }),
+      content: b64EncodeUtf8(text),
+      branch: cfg.branch || 'main',
+    };
+    if (sha) body.sha = sha;
+    let res;
+    try {
+      res = await fetch(cloudApiUrl(cfg), {
+        method: 'PUT',
+        headers: {
+          Authorization: 'Bearer ' + cfg.token,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (e) { return { ok: false, network: true }; }
+    if (res.status === 409 || res.status === 422) {
+      return { ok: false, conflict: true, status: res.status, message: await githubErrMessage(res) };
+    }
+    if (res.status === 401 || res.status === 403) return { ok: false, auth: true, status: res.status, message: 'Token 无效或无仓库权限' };
+    if (res.status === 404) return { ok: false, status: 404, message: '仓库/分支不存在或 Token 无权限' };
+    if (!res.ok) return { ok: false, status: res.status, message: await githubErrMessage(res) };
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    return { ok: true, sha: (data && data.content && data.content.sha) || sha || '' };
+  }
+
+  function setCloudFailure(res) {
+    const prev = cloud.status + '|' + cloud.lastError;
+    if (res && res.auth) {
+      cloud.status = 'auth';
+      cloud.lastError = res.message || 'Token 无效或无权限';
+    } else if (res && res.network) {
+      cloud.status = 'offline';
+      cloud.lastError = '网络不可用';
+    } else {
+      cloud.status = 'error';
+      cloud.lastError = (res && res.message) || '请求失败';
+    }
+    renderCloudBox();
+    if (prev !== cloud.status + '|' + cloud.lastError) toast('云端同步失败：' + cloud.lastError, 'warn');
+  }
+  function syncOk() {
+    cloud.status = 'ok';
+    cloud.lastError = '';
+    cloud.lastSaved = new Date();
+    lastCloudCheck = Date.now();
+    renderCloudBox();
+  }
+
+  async function putWithSha(text, sha, attempt) {
+    const res = await writeCloudFile(cloudCfg, text, sha);
+    if (res.ok) {
+      cloud.sha = res.sha || sha;
+      cloud.lastText = text;
+      syncOk();
+      return true;
+    }
+    if (res.conflict && (attempt || 0) < 1) {
+      const remote = await readCloudFile(cloudCfg);
+      if (remote.ok) {
+        await reconcileRemote(remote, { interactive: true, attempt: (attempt || 0) + 1 });
+        return true;
+      }
+      setCloudFailure(remote);
+      return false;
+    }
+    setCloudFailure(res);
+    return false;
+  }
+
+  async function reconcileRemote(remote, opts) {
+    opts = opts || {};
+    const parsed = parseStateText(remote.text);
+    if (parsed === null) {
+      cloud.sha = remote.sha;
+      cloud.lastText = remote.text;
+      await putWithSha(JSON.stringify(state, null, 2), remote.sha, opts.attempt || 0);
+      return;
+    }
+    if (parsed === undefined) {
+      cloud.status = 'error';
+      cloud.lastError = '云端文件内容异常';
+      renderCloudBox();
+      if (opts.interactive || opts.attempt) toast('云端数据无法解析，已保留当前数据', 'warn');
+      return;
+    }
+    if (stateIsEmpty()) {
+      cloud.sha = remote.sha;
+      cloud.lastText = remote.text;
+      applyLoadedState(parsed);
+      syncOk();
+      if (opts.interactive) toast('已载入云端数据');
+      return;
+    }
+    if (sameContent(parsed)) {
+      cloud.sha = remote.sha;
+      cloud.lastText = remote.text;
+      if (parsed.updatedAt && (!state.updatedAt || parsed.updatedAt > state.updatedAt)) {
+        state.updatedAt = parsed.updatedAt;
+        saveLocalState();
+      }
+      syncOk();
+      return;
+    }
+    const remoteTs = Number(parsed.updatedAt) > 0 ? Number(parsed.updatedAt) : 0;
+    const localTs = state.updatedAt || 0;
+    if (localTs > 0 && remoteTs > localTs) {
+      savePrevSnapshot(JSON.stringify(state, null, 2), '本地浏览器数据');
+      cloud.sha = remote.sha;
+      cloud.lastText = remote.text;
+      applyLoadedState(parsed);
+      syncOk();
+      toast('云端数据较新，已载入');
+      return;
+    }
+    if (localTs > 0 && remoteTs < localTs) {
+      savePrevSnapshot(remote.text, '云端上一版');
+      cloud.sha = remote.sha;
+      cloud.lastText = remote.text;
+      await putWithSha(JSON.stringify(state, null, 2), remote.sha, opts.attempt || 0);
+      return;
+    }
+    if (!opts.interactive) {
+      cloud.status = 'conflict';
+      cloud.lastError = '云端与本地不一致';
+      renderCloudBox();
+      return;
+    }
+    const useRemote = confirm(
+      '云端数据与浏览器数据不一致，无法自动判断新旧：\n\n' +
+      '云端：' + (remoteTs ? fileTimeLabel(remoteTs) : '时间未知') + '（' + ((parsed.accounts || []).length) + ' 个账号）\n' +
+      '浏览器：' + (localTs ? fileTimeLabel(localTs) : '时间未知') + '（' + state.accounts.length + ' 个账号）\n\n' +
+      '点「确定」：用云端数据覆盖浏览器（浏览器数据会存为上一版）\n' +
+      '点「取消」：保留浏览器数据并上传云端（云端内容会存为上一版）'
+    );
+    cloud.sha = remote.sha;
+    cloud.lastText = remote.text;
+    if (useRemote) {
+      savePrevSnapshot(JSON.stringify(state, null, 2), '本地浏览器数据');
+      applyLoadedState(parsed);
+      syncOk();
+      toast('已用云端数据覆盖浏览器数据');
+      return;
+    }
+    savePrevSnapshot(remote.text, '云端上一版');
+    await putWithSha(JSON.stringify(state, null, 2), remote.sha, opts.attempt || 0);
+  }
+
+  async function pushStateNow(attempt) {
+    if (!cloudEnabled()) return;
+    cloud.status = 'syncing';
+    renderCloudBox();
+    const next = JSON.stringify(state, null, 2);
+    const remote = await readCloudFile(cloudCfg);
+    if (remote.ok) {
+      if (!cloud.sha || remote.sha !== cloud.sha) {
+        await reconcileRemote(remote, { interactive: true, attempt: attempt || 0 });
+        return;
+      }
+      cloud.sha = remote.sha;
+      if (trim(remote.text) && remote.text !== next) savePrevSnapshot(remote.text, '云端上一版');
+      await putWithSha(next, remote.sha, attempt || 0);
+      return;
+    }
+    if (remote.notFound) {
+      cloud.sha = '';
+      await putWithSha(next, '', attempt || 0);
+      return;
+    }
+    setCloudFailure(remote);
+  }
+
+  async function pullCloudNow(opts) {
+    opts = opts || {};
+    if (!cloudEnabled()) return;
+    cloud.status = 'syncing';
+    renderCloudBox();
+    const remote = await readCloudFile(cloudCfg);
+    if (!remote.ok) {
+      if (remote.notFound) {
+        cloud.sha = '';
+        cloud.lastText = '';
+        if (stateIsEmpty()) {
+          syncOk();
+          return;
+        }
+        await putWithSha(JSON.stringify(state, null, 2), '', 0);
+        return;
+      }
+      setCloudFailure(remote);
+      return;
+    }
+    await reconcileRemote(remote, { interactive: !!opts.interactive, attempt: 0 });
+  }
+
+  function enqueueCloud(fn) {
+    cloudQueue = cloudQueue.then(fn).catch(function () {
+      cloud.status = 'error';
+      cloud.lastError = '同步异常';
+      renderCloudBox();
+    });
+    return cloudQueue;
+  }
+  function scheduleCloudWrite() {
+    if (!cloudEnabled()) return;
+    cloudPending = true;
+    clearTimeout(cloudWriteTimer);
+    cloudWriteTimer = setTimeout(function () {
+      cloudWriteTimer = null;
+      enqueueCloud(function () {
+        cloudPending = false;
+        return pushStateNow(0);
+      });
+    }, 1000);
+  }
+  function pushCloudNow() {
+    if (!cloudEnabled()) return Promise.resolve();
+    clearTimeout(cloudWriteTimer);
+    cloudWriteTimer = null;
+    cloudPending = false;
+    cloud.status = 'syncing';
+    renderCloudBox();
+    return enqueueCloud(function () { return pushStateNow(0); });
+  }
+  function syncCloudNow() {
+    if (!cloudEnabled()) return;
+    clearTimeout(cloudWriteTimer);
+    cloudWriteTimer = null;
+    cloudPending = false;
+    enqueueCloud(function () { return pullCloudNow({ interactive: true }); }).then(function () {
+      if (cloud.status === 'ok') toast('云端已同步');
+    });
+  }
+  function maybePullCloud() {
+    if (!cloudEnabled() || cloudPending || cloudWriteTimer) return;
+    if (typeof document.hidden !== 'undefined' && document.hidden) return;
+    if (Date.now() - lastCloudCheck < 30000) return;
+    lastCloudCheck = Date.now();
+    enqueueCloud(function () {
+      if (!cloudEnabled() || cloudPending) return;
+      return pullCloudNow({ interactive: false });
+    });
+  }
+
+  function renderCloudBox() {
+    const box = document.getElementById('cloudBox');
+    if (!box) return;
+    if (!cloudCfg.repo || !cloudCfg.token) {
+      box.innerHTML = '<button class="side-btn" type="button" data-action="cloud-open">设置云端数据</button>' +
+        '<div class="tiny">配置 GitHub 私有仓库后，线上访问也能保留并同步数据。</div>';
+      return;
+    }
+    let st;
+    if (cloud.status === 'syncing') st = '同步中…';
+    else if (cloud.status === 'ok') st = '已同步' + (cloud.lastSaved ? ' ' + fileTime(cloud.lastSaved) : '');
+    else if (cloud.status === 'auth') st = '鉴权失败：' + (cloud.lastError || '请检查 Token');
+    else if (cloud.status === 'offline') st = '离线，待重试';
+    else if (cloud.status === 'conflict') st = '云端与本地不一致，点立即同步处理';
+    else if (cloud.status === 'error') st = '同步失败：' + (cloud.lastError || '请求失败');
+    else st = '待同步';
+    const prev = loadPrevSnapshot();
+    box.innerHTML =
+      '<div class="tiny">云端数据：' + esc(cloudCfg.repo) + '/' + esc(cloudCfg.path) + ' · ' + esc(st) + '</div>' +
+      '<button class="side-btn" type="button" data-action="cloud-sync">立即同步</button>' +
+      (prev ? '<button class="side-btn" type="button" data-action="restore-prev">恢复上一版 ' + fileTime(new Date(prev.savedAt)).slice(0, 5) + '</button>' : '') +
+      '<button class="side-btn" type="button" data-action="cloud-open">设置</button>' +
+      '<button class="side-btn" type="button" data-action="cloud-disconnect">断开云端</button>';
+  }
+  function openCloudModal() {
+    const modal = document.getElementById('cloudModal');
+    if (!modal) return;
+    const form = modal.querySelector('form');
+    if (!form) return;
+    form.elements.repo.value = cloudCfg.repo || 'komorebi-zephyr/douyin-data';
+    form.elements.branch.value = cloudCfg.branch || 'main';
+    form.elements.path.value = cloudCfg.path || 'data.json';
+    form.elements.token.value = '';
+    form.elements.token.placeholder = cloudCfg.token ? '已保存，留空沿用' : 'github_pat_...';
+    modal.hidden = false;
+  }
+  function closeCloudModal() {
+    const modal = document.getElementById('cloudModal');
+    if (modal) modal.hidden = true;
+  }
+  function connectCloud(cfg) {
+    clearTimeout(cloudWriteTimer);
+    cloudWriteTimer = null;
+    cloudPending = false;
+    cloudCfg = cfg;
+    try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cfg)); }
+    catch (e) { toast('无法保存云端配置', 'warn'); return; }
+    cloud.enabled = true;
+    cloud.sha = '';
+    cloud.lastText = '';
+    cloud.status = 'syncing';
+    cloud.lastError = '';
+    closeCloudModal();
+    renderCloudBox();
+    enqueueCloud(function () { return pullCloudNow({ interactive: true }); }).then(function () {
+      if (cloud.status === 'ok') toast('云端已连接');
+    });
+  }
+  function disconnectCloud() {
+    if (!confirm('断开云端数据？断开后修改只保存在本机浏览器，不再同步到 GitHub。')) return;
+    clearTimeout(cloudWriteTimer);
+    cloudWriteTimer = null;
+    cloudPending = false;
+    cloudCfg = { repo: '', branch: 'main', path: 'data.json', token: '' };
+    try { localStorage.removeItem(CLOUD_KEY); } catch (e) {}
+    cloud.enabled = false;
+    cloud.sha = '';
+    cloud.lastText = '';
+    cloud.status = 'off';
+    cloud.lastSaved = null;
+    cloud.lastError = '';
+    renderCloudBox();
+    renderFileBox();
+    toast('已断开云端');
+  }
+  function initCloud() {
+    cloudCfg = loadCloudCfg();
+    renderCloudBox();
+    if (!cloudCfg.repo || !cloudCfg.token) return;
+    cloud.enabled = true;
+    cloud.status = 'syncing';
+    lastCloudCheck = Date.now();
+    renderCloudBox();
+    enqueueCloud(function () { return pullCloudNow({ interactive: true }); });
+  }
+
+  function clampUi() {
+    if (!TABS.some(function (t) { return t.id === ui.tab; })) ui.tab = 'overview';
+    if (!isDateStr(ui.sopDate)) ui.sopDate = todayStr();
+    ui.schedYear = clampNum(ui.schedYear, 2000, 2100, new Date().getFullYear());
+    ui.schedMonth = clampNum(ui.schedMonth, 0, 11, new Date().getMonth());
+    if (!state.accounts.some(function (a) { return a.id === ui.statAccountId; })) {
+      ui.statAccountId = state.accounts[0] ? state.accounts[0].id : '';
+    }
+    if (!state.accounts.some(function (a) { return a.id === ui.schedAccountId; })) ui.schedAccountId = '';
+  }
+
+  function accName(id) {
+    const a = state.accounts.find(function (x) { return x.id === id; });
+    return a ? a.nickname : '（已删除账号）';
+  }
+  function roleLabel(r) { return ROLE_LABELS[r] || '新号'; }
+  function roleFull(r) { return ROLE_FULL[r] || '新号'; }
+  function roleBadge(a) {
+    if (a.role === 'B') return '<span class="badge green">老号</span>';
+    if (a.role === 'T') return '<span class="badge gray">新号</span>';
+    if (a.fans >= FAN_TARGET) return '<span class="badge amber">生产号 · 可转老号</span>';
+    return '<span class="badge blue">生产号</span>';
+  }
+  function scopeLabel(r) { return ROLE_SCOPES[r] || '通用'; }
+  function dateDiffDays(from, to) {
+    const a = from.split('-').map(Number), b = to.split('-').map(Number);
+    return Math.round((new Date(b[0], b[1] - 1, b[2]) - new Date(a[0], a[1] - 1, a[2])) / 86400000);
+  }
+  function addDaysStr(dateStr, n) {
+    const p = dateStr.split('-').map(Number);
+    return toDateStr(new Date(p[0], p[1] - 1, p[2] + n));
+  }
+  function warmStartOf(a) {
+    if (isDateStr(a.warmStartDate)) return a.warmStartDate;
+    if (isDateStr(a.regDate)) return a.regDate;
+    if (isDateStr(a.createdAt)) return a.createdAt;
+    return '';
+  }
+  function warmState(a) {
+    const checks = state.warmChecks[a.id] || {};
+    const metrics = state.warmMetrics[a.id] || { visitors: 0, collects: 0 };
+    const start = warmStartOf(a);
+    const dayInfo = {};
+    let done = 0, total = 0, firstPending = 0;
+    [1, 2, 3].forEach(function (d) {
+      let td = 0, tt = 0;
+      WARM_TASKS[d].forEach(function (task) {
+        tt++;
+        total++;
+        if (checks[String(d)] && checks[String(d)][task.key]) { td++; done++; }
+      });
+      const metricOk = d === 1 ? metrics.visitors >= WARM_VISITOR_TARGET
+        : d === 2 ? metrics.collects >= WARM_COLLECT_TARGET : true;
+      const qualified = td === tt && metricOk;
+      dayInfo[d] = { tasksDone: td, tasksTotal: tt, metricOk: metricOk, qualified: qualified, planned: '' };
+      if (!qualified && !firstPending) firstPending = d;
+    });
+    const complete = firstPending === 0;
+    let elapsed = -1, stage = 1, overdue = 0, overdueDay = 0;
+    if (start) {
+      elapsed = dateDiffDays(start, todayStr());
+      stage = Math.max(1, Math.min(3, elapsed + 1));
+      [1, 2, 3].forEach(function (d) { dayInfo[d].planned = addDaysStr(start, d - 1); });
+      if (firstPending && dayInfo[firstPending].planned < todayStr()) {
+        overdue = dateDiffDays(dayInfo[firstPending].planned, todayStr());
+        overdueDay = firstPending;
+      }
+    }
+    return {
+      start: start, elapsed: elapsed, stage: stage, overdue: overdue, overdueDay: overdueDay,
+      complete: complete, firstPending: firstPending, dayInfo: dayInfo,
+      checks: checks, visitors: metrics.visitors, collects: metrics.collects,
+      done: done, total: total,
+    };
+  }
+  function warmDayGap(w, d) {
+    const info = w.dayInfo[d];
+    if (!info) return '';
+    const gaps = [];
+    if (info.tasksDone < info.tasksTotal) gaps.push('任务 ' + info.tasksDone + '/' + info.tasksTotal);
+    if (!info.metricOk) {
+      if (d === 1) gaps.push('新访客 ' + w.visitors + '/' + WARM_VISITOR_TARGET);
+      if (d === 2) gaps.push('对标收藏 ' + w.collects + '/' + WARM_COLLECT_TARGET);
+    }
+    return gaps.join('、');
+  }
+  function warmProgressText(a) {
+    const w = warmState(a);
+    if (!w.start) return '未设开始日期';
+    if (w.complete) return '3 天流程已完成';
+    const prefix = w.overdue
+      ? 'Day' + w.overdueDay + ' 超期 ' + w.overdue + ' 天'
+      : 'Day' + w.firstPending + ' 待达标';
+    return prefix + ' · 新访客 ' + w.visitors + '/' + WARM_VISITOR_TARGET + ' · 对标 ' + w.collects + '/' + WARM_COLLECT_TARGET;
+  }
+  function warmBadge(a) {
+    const w = warmState(a);
+    if (w.complete) return '<span class="badge green">已完成</span>';
+    if (!w.start) return '<span class="badge gray">未设开始日期</span>';
+    if (w.overdue) return '<span class="badge red">Day' + w.overdueDay + ' 超期 ' + w.overdue + ' 天</span>';
+    const cls = w.firstPending === 1 ? 'blue' : w.firstPending === 2 ? 'amber' : 'green';
+    return '<span class="badge ' + cls + '">Day' + w.firstPending + ' 待达标</span>';
+  }
+  function warmCanGraduate(a) {
+    if (a.role !== 'T') return false;
+    const w = warmState(a);
+    return w.complete || (!!w.start && w.stage >= 3);
+  }
+  function weekRange() {
+    const now = new Date();
+    const day = (now.getDay() + 6) % 7;
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return [toDateStr(start), toDateStr(end)];
+  }
+  function logEvent(accountId, text) {
+    state.events.push({ id: uid(), accountId: accountId, date: todayStr(), ts: Date.now(), text: text });
+  }
+  function emptyHtml(msg) { return '<div class="empty">' + esc(msg) + '</div>'; }
+
+  // ---------- toast ----------
+  let toastTimer = null;
+  function toast(msg, type) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (type ? ' ' + type : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+
+  // ---------- render ----------
+  function render() {
+    clampUi();
+    document.querySelectorAll('#nav button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.tab === ui.tab);
+    });
+    const tab = TABS.find(function (t) { return t.id === ui.tab; });
+    document.getElementById('pageTitle').textContent = tab ? tab.label : '';
+    let html = '';
+    switch (ui.tab) {
+      case 'accounts': html = accountsHtml(); break;
+      case 'devices': html = devicesHtml(); break;
+      case 'sop': html = sopHtml(); break;
+      case 'schedule': html = scheduleHtml(); break;
+      case 'stats': html = statsHtml(); break;
+      case 'links': html = linksHtml(); break;
+      case 'risks': html = risksHtml(); break;
+      default: html = overviewHtml();
+    }
+    document.getElementById('view').innerHTML = html;
+  }
+
+  // ---------- overview ----------
+  function computeAlerts() {
+    const alerts = [];
+    state.devices.forEach(function (dev) {
+      const accs = state.accounts.filter(function (a) { return a.deviceId === dev.id; });
+      if (accs.length >= 2) {
+        alerts.push({
+          level: 'warn',
+          text: '设备「' + dev.name + '」绑定了 ' + accs.length + ' 个账号（' + accs.map(function (a) { return a.nickname; }).join('、') + '），同设备多号有关联风险',
+        });
+      }
+    });
+    const byNet = new Map();
+    state.accounts.forEach(function (a) {
+      const dev = state.devices.find(function (d) { return d.id === a.deviceId; });
+      const net = dev ? trim(dev.network) : '';
+      if (!net) return;
+      if (!byNet.has(net)) byNet.set(net, []);
+      byNet.get(net).push(a);
+    });
+    byNet.forEach(function (accs, net) {
+      if (accs.length >= 2) {
+        alerts.push({
+          level: 'warn',
+          text: '网络「' + net + '」下有 ' + accs.length + ' 个账号（' + accs.map(function (a) { return a.nickname; }).join('、') + '），同网络多号有关联风险',
+        });
+      }
+    });
+    state.accounts.forEach(function (a) {
+      if (a.role === 'A' && a.fans >= FAN_TARGET) {
+        alerts.push({ level: 'info', text: 'A 号「' + a.nickname + '」粉丝已达 ' + a.fans + '，可转为老号（B）', accountId: a.id, action: 'convert-account', btn: '转为老号' });
+      }
+    });
+    state.accounts.forEach(function (a) {
+      if (a.role !== 'T') return;
+      const w = warmState(a);
+      if (!w.start) return;
+      if (w.firstPending && w.overdue > 0) {
+        const gap = warmDayGap(w, w.firstPending);
+        alerts.push({
+          level: 'warn',
+          text: '新号「' + a.nickname + '」Day' + w.firstPending + ' 未达标，已超期 ' + w.overdue + ' 天' + (gap ? '（' + gap + '）' : ''),
+          accountId: a.id, action: 'go-sop', btn: '查看流程',
+        });
+      }
+    });
+    const risky = state.links.filter(function (l) { return LINK_METHODS[l.method] && !LINK_METHODS[l.method].ok; });
+    if (risky.length) {
+      alerts.push({ level: 'warn', text: '有 ' + risky.length + ' 条导流记录使用了「其他」方式，存在导流违规风险' });
+    }
+    const unbound = state.accounts.filter(function (a) {
+      return !a.deviceId || !state.devices.some(function (d) { return d.id === a.deviceId; });
+    });
+    if (unbound.length) {
+      alerts.push({ level: 'info', text: unbound.length + ' 个账号未绑定设备（' + unbound.map(function (a) { return a.nickname; }).join('、') + '）' });
+    }
+    return alerts;
+  }
+
+  function overviewHtml() {
+    const accs = state.accounts;
+    if (!accs.length) {
+      return '<div class="card"><div class="card-title">开始使用</div><ol class="steps">' +
+        '<li>在「账号」里添加新号 / A 生产号 / B 老号；A 号粉丝满 50 可一键转老号。</li>' +
+        '<li>在「设备」里登记每台手机、手机卡、网络，再回账号页绑定；同设备、同网络多号会被标红预警。</li>' +
+        '<li>在「日常 SOP」按 3 天起号流程养新号，并每天勾选任务；在「排期日历」安排选题和发布。</li>' +
+        '<li>定期在「数据记录」录入粉丝数，趋势图会标出 50 粉老号线；「导流关系」记录 B→A 的合拍/@ 等动作。</li>' +
+        '<li>数据只存在本机浏览器，换电脑或清缓存前先在左下角「导出备份」。</li>' +
+        '</ol></div>';
+    }
+    const countA = accs.filter(function (a) { return a.role === 'A'; }).length;
+    const countB = accs.filter(function (a) { return a.role === 'B'; }).length;
+    const countT = accs.filter(function (a) { return a.role === 'T'; }).length;
+    const totalFans = accs.reduce(function (s, a) { return s + a.fans; }, 0);
+    const readyCount = accs.filter(function (a) { return a.role === 'A' && a.fans >= FAN_TARGET; }).length;
+    const todayRec = state.sopRecords[todayStr()] || {};
+    let sopTotal = 0, sopDone = 0;
+    accs.forEach(function (a) {
+      state.sopTemplates.forEach(function (t) {
+        if (t.role !== 'ALL' && t.role !== a.role) return;
+        sopTotal++;
+        if (todayRec[a.id] && todayRec[a.id][t.id]) sopDone++;
+      });
+    });
+    const sopPct = sopTotal ? Math.round(sopDone / sopTotal * 100) : 0;
+    const alerts = computeAlerts();
+
+    const wr = weekRange();
+    const bList = accs.filter(function (a) { return a.role === 'B'; });
+    const bRows = bList.length
+      ? bList.map(function (b) {
+          const cnt = state.links.filter(function (l) { return l.fromId === b.id && l.date >= wr[0] && l.date <= wr[1]; }).length;
+          const pct = Math.min(100, Math.round(cnt / B_WEEK_TARGET * 100));
+          const done = cnt >= B_WEEK_TARGET;
+          return '<div class="prog-row"><span class="name">' + esc(b.nickname) + '</span>' +
+            '<div class="bar' + (done ? ' done' : '') + '"><i style="width:' + pct + '%"></i></div>' +
+            '<span class="num">本周 ' + cnt + ' / ' + B_WEEK_TARGET + '</span>' +
+            (done ? '<span class="badge green">达标</span>' : '<span class="badge amber">待完成</span>') +
+            '</div>';
+        }).join('')
+      : '<div class="hint">还没有 B 老号；A 号满 ' + FAN_TARGET + ' 粉后可转老号开始导流。</div>';
+    const loopCard = '<div class="card"><div class="card-title">闭环看板</div>' +
+      '<div class="funnel">' +
+        '<div class="funnel-step"><div class="fv">' + countT + '</div><div class="fk">新号</div></div>' +
+        '<span class="arrow">→</span>' +
+        '<div class="funnel-step"><div class="fv">' + (countA - readyCount) + '</div><div class="fk">A 冲粉中</div></div>' +
+        '<span class="arrow">→</span>' +
+        '<div class="funnel-step"><div class="fv">' + readyCount + '</div><div class="fk">可转老号</div></div>' +
+        '<span class="arrow">→</span>' +
+        '<div class="funnel-step"><div class="fv">' + countB + '</div><div class="fk">B 老号</div></div>' +
+      '</div>' +
+      '<div class="funnel-sub">本周 B 号导流进度（' + wr[0].slice(5) + ' ~ ' + wr[1].slice(5) + '，目标每号 ' + B_WEEK_TARGET + ' 次）</div>' +
+      bRows +
+    '</div>';
+
+    const evs = state.events.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0) || b.date.localeCompare(a.date); }).slice(0, 8);
+    const timelineCard = evs.length
+      ? '<div class="card"><div class="card-title">流转时间线</div>' + evs.map(function (ev) {
+          return '<div class="risk-line"><span class="small muted">' + esc(ev.date) + '</span><span class="strong">' + esc(accName(ev.accountId)) + '</span><span class="small">' + esc(ev.text) + '</span></div>';
+        }).join('') + '</div>'
+      : '';
+
+    const cards = '<div class="cards">' +
+      '<div class="stat"><div class="k">账号</div><div class="v">' + accs.length + '</div><div class="s">A ' + countA + ' · B ' + countB + (countT ? ' · 新号 ' + countT : '') + '</div></div>' +
+      '<div class="stat"><div class="k">粉丝总数</div><div class="v">' + totalFans.toLocaleString('zh-CN') + '</div><div class="s">所有账号当前粉丝之和</div></div>' +
+      '<div class="stat"><div class="k">可转老号</div><div class="v">' + readyCount + '</div><div class="s">A 号粉丝 ≥ ' + FAN_TARGET + '</div></div>' +
+      '<div class="stat"><div class="k">今日任务</div><div class="v">' + sopDone + '<span class="muted" style="font-size:14px;font-weight:400"> / ' + sopTotal + '</span></div><div class="s">' + sopPct + '% 完成</div></div>' +
+      '<div class="stat"><div class="k">预警</div><div class="v" style="color:' + (alerts.length ? 'var(--amber)' : 'var(--green)') + '">' + alerts.length + '</div><div class="s">' + (alerts.length ? '见下方提示' : '状态正常') + '</div></div>' +
+      '</div>';
+
+    const alertsInner = alerts.length
+      ? alerts.map(function (al) {
+          return '<div class="alert ' + al.level + '"><span class="dot"></span><span class="grow">' + esc(al.text) + '</span>' +
+            (al.accountId ? '<button class="btn sm primary" type="button" data-action="' + esc(al.action || 'convert-account') + '" data-id="' + esc(al.accountId) + '">' + esc(al.btn || '转为老号') + '</button>' : '') +
+            '</div>';
+        }).join('')
+      : '<div class="hint">暂无预警，状态正常。</div>';
+    const alertsCard = '<div class="card"><div class="card-title">预警与提示</div><div class="alert-list">' + alertsInner + '</div>' +
+      '<div class="hint" style="margin-top:10px">内容规范：每日 1–2 条非营销内容（真人出镜生活记录 / 兴趣分享 / 干货讲解，不挂链接）；挂链接作品与不挂链接内容交替发布；避免长期营销内容和诱导分享链接，容易被判定为营销号限流。</div></div>';
+
+    const tList = accs.filter(function (a) { return a.role === 'T'; });
+    const tInner = tList.map(function (a) {
+      const w = warmState(a);
+      const vPct = Math.min(100, Math.round(w.visitors / WARM_VISITOR_TARGET * 100));
+      const cPct = Math.min(100, Math.round(w.collects / WARM_COLLECT_TARGET * 100));
+      return '<div class="prog-row"><span class="name">' + esc(a.nickname) + '</span>' + warmBadge(a) +
+        '<span class="num">新访客 ' + w.visitors + ' / ' + WARM_VISITOR_TARGET + '</span>' +
+        '<div class="bar' + (w.visitors >= WARM_VISITOR_TARGET ? ' done' : '') + '"><i style="width:' + vPct + '%"></i></div>' +
+        '<span class="num">对标 ' + w.collects + ' / ' + WARM_COLLECT_TARGET + '</span>' +
+        '<div class="bar' + (w.collects >= WARM_COLLECT_TARGET ? ' done' : '') + '"><i style="width:' + cPct + '%"></i></div>' +
+        '<span class="num">任务 ' + w.done + ' / ' + w.total + '</span>' +
+        (warmCanGraduate(a) ? '<button class="btn sm primary" type="button" data-action="graduate-account" data-id="' + esc(a.id) + '">转为生产号</button>' : '') +
+        '</div>';
+    }).join('');
+    const tCard = tList.length
+      ? '<div class="card"><div class="card-title">新号 3 天起号进度</div>' + tInner +
+        '<div class="hint" style="margin-top:6px">每日任务清单和指标填写在「日常 SOP」页。</div></div>'
+      : '';
+
+    const aList = accs.filter(function (a) { return a.role === 'A'; }).sort(function (x, y) { return y.fans - x.fans; });
+    const progInner = aList.length
+      ? aList.map(function (a) {
+          const pct = Math.min(100, Math.round(a.fans / FAN_TARGET * 100));
+          const done = a.fans >= FAN_TARGET;
+          const inCnt = state.links.filter(function (l) { return l.toId === a.id; }).length;
+          return '<div class="prog-row"><span class="name">' + esc(a.nickname) + '</span>' +
+            '<div class="bar' + (done ? ' done' : '') + '"><i style="width:' + pct + '%"></i></div>' +
+            '<span class="num">' + a.fans + ' / ' + FAN_TARGET + '</span>' +
+            '<span class="num">获导流 ' + inCnt + ' 次</span>' +
+            (done
+              ? '<span class="badge amber">可转老号</span><button class="btn sm primary" type="button" data-action="convert-account" data-id="' + esc(a.id) + '">转为老号</button>'
+              : '<span class="badge blue">冲粉中</span>') +
+            '</div>';
+        }).join('')
+      : emptyHtml('还没有 A 号。');
+    const progCard = '<div class="card"><div class="card-title">A 号 → 老号进度（' + FAN_TARGET + ' 粉）</div>' + progInner + '</div>';
+
+    const recentRisks = state.risks.slice().sort(function (x, y) { return y.date.localeCompare(x.date); }).slice(0, 5);
+    const riskCard = recentRisks.length
+      ? '<div class="card"><div class="card-title">最近风控记录</div>' + recentRisks.map(function (r) {
+          return '<div class="risk-line"><span class="badge ' + (RISK_BADGE[r.type] || 'gray') + '">' + esc(RISK_TYPES[r.type] || '其他') + '</span>' +
+            '<span class="small muted">' + esc(r.date) + '</span><span class="strong">' + esc(accName(r.accountId)) + '</span>' +
+            '<span class="small">' + esc(r.note) + '</span></div>';
+        }).join('') + '</div>'
+      : '';
+
+    return cards + loopCard + alertsCard + tCard + progCard + timelineCard + riskCard;
+  }
+
+  // ---------- accounts ----------
+  function accountFormHtml() {
+    const edit = tmp.editAccountId ? state.accounts.find(function (a) { return a.id === tmp.editAccountId; }) : null;
+    const a = edit || { nickname: '', douyinId: '', role: 'A', fans: 0, phone: '', regDate: '', warmStartDate: '', positioning: '', realname: false, deviceId: '', note: '' };
+    const dev = edit ? state.devices.find(function (d) { return d.id === a.deviceId; }) : null;
+    const curDevName = dev ? dev.name : '';
+    const devNames = DEVICE_OPTIONS.slice();
+    if (curDevName && devNames.indexOf(curDevName) === -1) devNames.push(curDevName);
+    const devOpts = '<option value="">请选择</option>' + devNames.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (curDevName === n ? ' selected' : '') + '>' + esc(n) + '</option>';
+    }).join('');
+    return '<form class="card form" data-form="account">' +
+      '<div class="form-title">' + (edit ? '编辑账号' : '新增账号') + '</div>' +
+      '<div class="form-row">' +
+        '<label>昵称<input name="nickname" required maxlength="30" placeholder="如：小鹿探城" value="' + esc(a.nickname) + '"></label>' +
+        '<label>抖音号<input name="douyinId" maxlength="40" placeholder="选填" value="' + esc(a.douyinId) + '"></label>' +
+        '<label>角色<select name="role">' +
+          '<option value="A"' + (a.role === 'A' ? ' selected' : '') + '>生产号（发作品、攒粉）</option>' +
+          '<option value="B"' + (a.role === 'B' ? ' selected' : '') + '>老号（有粉丝，给生产号导流）</option>' +
+          '<option value="T"' + (a.role === 'T' ? ' selected' : '') + '>新号</option>' +
+        '</select></label>' +
+        '<label>当前粉丝数<input name="fans" type="number" min="0" step="1" value="' + a.fans + '"></label>' +
+        '<label>手机号<input name="phone" required maxlength="30" placeholder="登录该抖音号的手机号" value="' + esc(a.phone || '') + '"></label>' +
+        '<label>登录设备<select name="loginDevice" required>' + devOpts + '</select></label>' +
+        '<label>注册日期<input type="date" name="regDate" value="' + esc(a.regDate || '') + '"></label>' +
+        '<label>养号开始日期<input type="date" name="warmStartDate" value="' + esc(a.warmStartDate || '') + '"></label>' +
+        '<label>账号定位 / 品类<input name="positioning" maxlength="40" placeholder="新号第 2 天填写，如：醒图九宫格" value="' + esc(a.positioning || '') + '"></label>' +
+        '<label class="check"><input type="checkbox" name="realname"' + (a.realname ? ' checked' : '') + '> 已实名</label>' +
+      '</div>' +
+      '<div class="form-row">' +
+        '<label class="grow">备注<input name="note" maxlength="80" placeholder="来源、注意事项" value="' + esc(a.note) + '"></label>' +
+      '</div>' +
+      '<div class="hint" style="margin-bottom:10px">选好登录设备后会自动登记到「设备」页，并参与同设备、同网络预警。新号按「养号开始日期」起算 3 天起号流程，不填默认用注册日期；「账号定位 / 品类」用于新号对标和资料完善。</div>' +
+      '<div class="form-actions">' +
+        '<button class="btn primary" type="submit">' + (edit ? '保存修改' : '添加账号') + '</button>' +
+        (edit ? '<button class="btn" type="button" data-action="cancel-edit-account">取消</button>' : '') +
+      '</div>' +
+    '</form>';
+  }
+
+  function accountRowHtml(a) {
+    const dev = state.devices.find(function (d) { return d.id === a.deviceId; });
+    const badge = roleBadge(a);
+    const roleCell = a.role === 'T'
+      ? badge + '<div class="muted small" style="margin-top:4px">' + esc(warmProgressText(a)) + '</div>'
+      : badge;
+    const pct = Math.min(100, Math.round(a.fans / FAN_TARGET * 100));
+    return '<tr>' +
+      '<td><div class="strong">' + esc(a.nickname) + '</div><div class="muted small">' + (a.douyinId ? '抖音号 ' + esc(a.douyinId) : '未填抖音号') + (a.phone ? ' · ' + esc(a.phone) : '') + (a.regDate ? ' · 注册 ' + esc(a.regDate) : '') + (a.positioning ? ' · 定位 ' + esc(a.positioning) : '') + '</div></td>' +
+      '<td>' + roleCell + '</td>' +
+      '<td><div class="fan-cell"><span>' + a.fans + '</span>' +
+        (a.role === 'A' ? '<div class="bar' + (a.fans >= FAN_TARGET ? ' done' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') +
+      '</div></td>' +
+      '<td>' + (a.realname ? '已实名' : '<span class="muted">未实名</span>') + '</td>' +
+      '<td>' + (dev ? esc(dev.name) : '<span class="muted">未绑定</span>') + '</td>' +
+      '<td class="note-cell">' + esc(a.note || '—') + '</td>' +
+      '<td class="ops">' +
+        (a.role === 'A' && a.fans >= FAN_TARGET ? '<button class="btn sm primary" type="button" data-action="convert-account" data-id="' + esc(a.id) + '">转为老号</button>' : '') +
+        '<button class="btn sm" type="button" data-action="edit-account" data-id="' + esc(a.id) + '">编辑</button>' +
+        '<button class="btn sm danger" type="button" data-action="delete-account" data-id="' + esc(a.id) + '">删除</button>' +
+      '</td>' +
+    '</tr>';
+  }
+
+  function accountsHtml() {
+    const table = state.accounts.length
+      ? '<div class="table-wrap"><table>' +
+        '<thead><tr><th>昵称 / 抖音号</th><th>角色</th><th>粉丝</th><th>实名</th><th>绑定设备</th><th>备注</th><th>操作</th></tr></thead>' +
+        '<tbody>' + state.accounts.map(accountRowHtml).join('') + '</tbody></table></div>'
+      : emptyHtml('还没有账号。先把自己在用的实名号作为第一个老号 B 加进来，再起 A 号。');
+    return accountFormHtml() + '<div class="card"><div class="card-title">账号列表（' + state.accounts.length + '）</div>' + table + '</div>';
+  }
+
+  // ---------- devices ----------
+  function devicesHtml() {
+    const edit = tmp.editDeviceId ? state.devices.find(function (d) { return d.id === tmp.editDeviceId; }) : null;
+    const dv = edit || { name: '', sim: '', network: '' };
+    const form = '<form class="card form" data-form="device">' +
+      '<div class="form-title">' + (edit ? '编辑设备' : '登记设备') + '</div>' +
+      '<div class="form-row">' +
+        '<label>设备名称<input name="name" required maxlength="40" placeholder="如：iPhone 12 / 小米 13" value="' + esc(dv.name) + '"></label>' +
+        '<label class="grow">手机卡 / 运营商<input name="sim" maxlength="40" placeholder="如：移动 138****0000" value="' + esc(dv.sim) + '"></label>' +
+        '<label class="grow">网络（WiFi / IP / 流量卡）<input name="network" maxlength="40" placeholder="如：家里宽带 / 流量卡 A" value="' + esc(dv.network) + '"></label>' +
+      '</div>' +
+      '<div class="form-actions">' +
+        '<button class="btn primary" type="submit">' + (edit ? '保存修改' : '添加设备') + '</button>' +
+        (edit ? '<button class="btn" type="button" data-action="cancel-edit-device">取消</button>' : '') +
+      '</div>' +
+    '</form>';
+    const rows = state.devices.map(function (d) {
+      const bound = state.accounts.filter(function (a) { return a.deviceId === d.id; });
+      return '<tr>' +
+        '<td class="strong">' + esc(d.name) + (bound.length >= 2 ? ' <span class="badge red">同设备多号</span>' : '') + '</td>' +
+        '<td>' + esc(d.sim || '—') + '</td>' +
+        '<td>' + esc(d.network || '—') + '</td>' +
+        '<td>' + (bound.length ? bound.map(function (a) { return '<span class="tag">' + esc(a.nickname) + ' ' + roleBadge(a) + '</span>'; }).join('') : '<span class="muted">未绑定</span>') + '</td>' +
+        '<td class="ops">' +
+          '<button class="btn sm" type="button" data-action="edit-device" data-id="' + esc(d.id) + '">编辑</button>' +
+          '<button class="btn sm danger" type="button" data-action="delete-device" data-id="' + esc(d.id) + '">删除</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+    const tableCard = '<div class="card"><div class="card-title">设备与网络（' + state.devices.length + '）</div>' +
+      (state.devices.length
+        ? '<div class="table-wrap"><table><thead><tr><th>设备</th><th>手机卡</th><th>网络</th><th>绑定账号</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : emptyHtml('还没有设备。一号一机一卡一网络，登记后到「账号」页绑定。')) +
+      '</div>';
+    return form + tableCard;
+  }
+
+  // ---------- sop ----------
+  function warmSectionHtml(a) {
+    const w = warmState(a);
+    const dayLabels = { 1: 'Day1', 2: 'Day2', 3: 'Day3' };
+    let days = '';
+    [1, 2, 3].forEach(function (d) {
+      const info = w.dayInfo[d];
+      const isFocus = w.start && w.firstPending === d;
+      const isDone = !!w.start && info.qualified;
+      const unlocked = !!w.start && (d === 1 || w.dayInfo[d - 1].qualified);
+      const tasks = WARM_TASKS[d].map(function (task) {
+        const checked = !!(w.checks[String(d)] && w.checks[String(d)][task.key]);
+        return '<label class="warm-task' + (unlocked ? '' : ' locked') + '"><input type="checkbox" data-warm-acc="' + esc(a.id) + '" data-warm-day="' + d + '" data-warm-key="' + esc(task.key) + '"' + (checked ? ' checked' : '') + (unlocked ? '' : ' disabled') + '><span' + (checked ? ' class="muted"' : '') + '>' + esc(task.text) + '</span></label>';
+      }).join('');
+      let metric = '';
+      if (d === 1) {
+        const ok = w.visitors >= WARM_VISITOR_TARGET;
+        metric = '<div class="warm-metric"><span class="small muted">新访客数（目标 ' + WARM_VISITOR_TARGET + '+）</span>' +
+          '<input type="number" min="0" max="999999" step="1" data-warm-metric="visitors" data-warm-id="' + esc(a.id) + '" value="' + w.visitors + '"' + (unlocked ? '' : ' disabled') + '>' +
+          (ok ? '<span class="badge green">已达标</span>' : '<span class="badge gray">未达标</span>') + '</div>';
+      } else if (d === 2) {
+        const ok = w.collects >= WARM_COLLECT_TARGET;
+        metric = '<div class="warm-metric"><span class="small muted">对标收藏数（目标 ' + WARM_COLLECT_TARGET + '+）</span>' +
+          '<input type="number" min="0" max="999999" step="1" data-warm-metric="collects" data-warm-id="' + esc(a.id) + '" value="' + w.collects + '"' + (unlocked ? '' : ' disabled') + '>' +
+          (ok ? '<span class="badge green">已达标</span>' : '<span class="badge gray">未达标</span>') + '</div>';
+      }
+      const tip = d === 1
+        ? '新访客到 99+ 说明活跃度正常'
+        : d === 2
+          ? '定位：' + (a.positioning ? esc(a.positioning) : '未填（可在账号页编辑）')
+          : '完成后可转为生产号';
+      days += '<div class="warm-day' + (isFocus ? ' cur' : '') + (isDone ? ' done' : '') + (unlocked ? '' : ' locked') + '">' +
+        '<div class="warm-day-title"><span class="strong">' + dayLabels[d] + '</span>' +
+          (isFocus ? '<span class="badge blue">待完成</span>' : '') +
+          (isDone ? '<span class="badge green">已达标</span>' : '') +
+          (w.overdue && w.overdueDay === d ? '<span class="badge red">超期 ' + w.overdue + ' 天</span>' : '') +
+          (unlocked ? '' : '<span class="badge gray">Day' + (d - 1) + ' 达标后解锁</span>') +
+          (info.planned ? '<span class="small muted">计划 ' + esc(info.planned.slice(5)) + '</span>' : '') +
+          '<span class="small muted">' + tip + '</span></div>' +
+        tasks + metric +
+      '</div>';
+    });
+    return '<div class="warm-item">' +
+      '<div class="warm-head">' +
+        '<span class="strong">' + esc(a.nickname) + '</span>' +
+        warmBadge(a) +
+        '<span class="small muted">' +
+          (w.start ? '开始：' + esc(w.start) : '未设开始日期') +
+          ' · 任务 ' + w.done + ' / ' + w.total +
+        '</span>' +
+        (warmCanGraduate(a) ? '<button class="btn sm primary" type="button" data-action="graduate-account" data-id="' + esc(a.id) + '">转为生产号</button>' : '') +
+      '</div>' +
+      (w.start ? '' : '<div class="hint" style="margin-top:4px">先在「账号」页编辑该账号，补填养号开始日期或注册日期。</div>') +
+      days +
+    '</div>';
+  }
+
+  function warmCardHtml() {
+    const news = state.accounts.filter(function (a) { return a.role === 'T'; });
+    if (!news.length) return '';
+    return '<div class="card">' +
+      '<div class="card-title">新号 3 天起号流程（' + news.length + '）</div>' +
+      '<div class="hint" style="margin-bottom:10px">按「养号开始日期」自动推进，会圈住第一个未达标的天：当天任务全勾且指标达标（Day1 新访客 99+、Day2 对标收藏 10+）才算过，已达标的天标绿；前一天达标后才能编辑下一天；超过计划日期仍未达标会标超期并预警。</div>' +
+      news.map(warmSectionHtml).join('') +
+    '</div>';
+  }
+
+  function sopStats(date) {
+    const dayRec = state.sopRecords[date] || {};
+    let total = 0, done = 0;
+    state.accounts.forEach(function (a) {
+      state.sopTemplates.forEach(function (t) {
+        if (t.role !== 'ALL' && t.role !== a.role) return;
+        total++;
+        if (dayRec[a.id] && dayRec[a.id][t.id]) done++;
+      });
+    });
+    return { total: total, done: done, pct: total ? Math.round(done / total * 100) : 0, dayRec: dayRec };
+  }
+
+  function sopHtml() {
+    const tpl = state.sopTemplates;
+    const accs = state.accounts;
+    const st = sopStats(ui.sopDate);
+    const dayRec = st.dayRec;
+
+    const tplList = tpl.length
+      ? '<div class="tpl-list">' + tpl.map(function (t) {
+          const scope = ROLE_SCOPES[t.role] ? t.role : 'A';
+          const cls = scope === 'A' ? 'blue' : scope === 'B' ? 'green' : 'gray';
+          return '<span class="tpl-chip"><span class="badge ' + cls + '">' + scopeLabel(scope) + '</span>' + esc(t.name) +
+            '<button type="button" class="tpl-x" data-action="delete-tpl" data-id="' + esc(t.id) + '" title="删除模板">×</button></span>';
+        }).join('') + '</div>'
+      : '<div class="hint">暂无任务模板，先在下方添加。</div>';
+
+    const scopeOrder = { A: 1, B: 2, T: 3, ALL: 4 };
+    const cols = tpl.slice().sort(function (x, y) {
+      return (scopeOrder[x.role] || 9) - (scopeOrder[y.role] || 9);
+    });
+
+    let groups = '';
+    if (accs.length && cols.length) {
+      groups = '<div class="table-wrap"><table class="sop-table"><thead><tr><th>账号</th>' +
+        cols.map(function (t) {
+          const scope = ROLE_SCOPES[t.role] ? t.role : 'A';
+          const cls = scope === 'A' ? 'blue' : scope === 'B' ? 'green' : 'gray';
+          return '<th class="center"><span class="badge ' + cls + '">' + scopeLabel(scope) + '</span>' + esc(t.name) + '</th>';
+        }).join('') +
+        '<th class="center">完成</th></tr></thead><tbody>';
+      ['A', 'B', 'T'].forEach(function (role) {
+        const roleAccs = accs.filter(function (a) { return a.role === role; });
+        if (!roleAccs.length) return;
+        groups += '<tr class="group-row"><td colspan="' + (cols.length + 2) + '">' + roleFull(role) + '（' + roleAccs.length + '）</td></tr>';
+        roleAccs.forEach(function (a) {
+          const rec = dayRec[a.id] || {};
+          let rowDone = 0, applicable = 0;
+          const cells = cols.map(function (t) {
+            if (t.role !== 'ALL' && t.role !== a.role) return '<td class="na"></td>';
+            applicable++;
+            const checked = !!rec[t.id];
+            if (checked) rowDone++;
+            return '<td class="center"><input type="checkbox" data-sop-acc="' + esc(a.id) + '" data-sop-tpl="' + esc(t.id) + '"' + (checked ? ' checked' : '') + '></td>';
+          }).join('');
+          groups += '<tr><td><span class="strong">' + esc(a.nickname) + '</span></td>' + cells +
+            '<td class="center small muted">' + rowDone + ' / ' + applicable + '</td></tr>';
+        });
+      });
+      groups += '</tbody></table></div>';
+    } else {
+      groups = emptyHtml(accs.length ? '还没有任务模板，添加后即可勾选。' : '还没有账号，请先在「账号」页添加。');
+    }
+
+    const roleOpts = ['A', 'B', 'T', 'ALL'].map(function (r) {
+      return '<option value="' + r + '">' + (r === 'ALL' ? '通用（所有角色）' : roleFull(r)) + '</option>';
+    }).join('');
+
+    return warmCardHtml() +
+      '<div class="card">' +
+      '<div class="sop-top">' +
+        '<label class="inline-field">日期 <input type="date" id="sopDate" value="' + esc(ui.sopDate) + '"></label>' +
+        '<div class="sop-summary"><div class="bar" style="width:180px"><i id="sopBar" style="width:' + st.pct + '%"></i></div>' +
+          '<span id="sopSummaryText">' + st.done + ' / ' + st.total + '（' + st.pct + '%）</span></div>' +
+      '</div>' + groups + '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title" style="margin:0">每日任务模板</div>' +
+        '<button class="btn sm" type="button" data-action="add-recommended-tpl">添加推荐模板</button></div>' + tplList +
+        '<div class="hint" style="margin:10px 0">平台内容规范：每日 1–2 条非营销内容（真人出镜生活记录 / 兴趣分享 / 干货讲解，不挂链接）；发挂链接作品要与不挂链接内容交替；每日互动 30 分钟——评论同领域优质作品并写实质内容（避免「不错」「支持」）、看直播 10–15 分钟（可点赞、送灯牌）、回复自己作品评论。营销号或短期密集挂链接容易限流。</div>' +
+        '<form class="form-inline" data-form="sop-tpl">' +
+          '<select name="role">' + roleOpts + '</select>' +
+          '<input name="name" required maxlength="40" placeholder="如：刷同类视频 30 分钟">' +
+          '<button class="btn" type="submit">添加任务</button>' +
+        '</form>' +
+      '</div>';
+  }
+
+  // ---------- schedule ----------
+  function scheduleHtml() {
+    const accs = state.accounts;
+    const edit = tmp.editSchedId ? state.schedule.find(function (s) { return s.id === tmp.editSchedId; }) : null;
+    const defAcc = accs.some(function (a) { return a.id === ui.schedAccountId; }) ? ui.schedAccountId : (accs[0] ? accs[0].id : '');
+    const s = edit || { accountId: defAcc, date: todayStr(), title: '', status: 'idea' };
+
+    const form = accs.length
+      ? '<form class="card form" data-form="schedule">' +
+        '<div class="form-title">' + (edit ? '编辑排期' : '新建排期 / 选题') + '</div>' +
+        '<div class="form-row">' +
+          '<label>账号<select name="accountId">' + accs.map(function (a) {
+            return '<option value="' + esc(a.id) + '"' + (a.id === s.accountId ? ' selected' : '') + '>' + esc(a.nickname) + '（' + roleLabel(a.role) + '）</option>';
+          }).join('') + '</select></label>' +
+          '<label>日期<input type="date" name="date" value="' + esc(s.date) + '" required></label>' +
+          '<label class="grow">选题 / 标题<input name="title" required maxlength="60" placeholder="如：老城区 3 个免费拍照点" value="' + esc(s.title) + '"></label>' +
+          '<label>状态<select name="status">' + Object.keys(SCHED_STATUS).map(function (k) {
+            return '<option value="' + k + '"' + (s.status === k ? ' selected' : '') + '>' + SCHED_STATUS[k].label + '</option>';
+          }).join('') + '</select></label>' +
+          '<button class="btn primary" type="submit">' + (edit ? '保存修改' : '添加排期') + '</button>' +
+          (edit ? '<button class="btn" type="button" data-action="cancel-edit-schedule">取消</button>' : '') +
+        '</div>' +
+      '</form>'
+      : '<div class="card">' + emptyHtml('还没有账号，请先在「账号」页添加，再来排期。') + '</div>';
+
+    const y = ui.schedYear, m = ui.schedMonth;
+    const entriesByDate = {};
+    state.schedule.forEach(function (it) {
+      if (!entriesByDate[it.date]) entriesByDate[it.date] = [];
+      entriesByDate[it.date].push(it);
+    });
+    const startOffset = (new Date(y, m, 1).getDay() + 6) % 7;
+    const days = new Date(y, m + 1, 0).getDate();
+    const today = todayStr();
+    let cells = '';
+    for (let i = 0; i < startOffset; i++) cells += '<div class="cal-cell muted-cell"></div>';
+    for (let d = 1; d <= days; d++) {
+      const ds = y + '-' + pad2(m + 1) + '-' + pad2(d);
+      const list = entriesByDate[ds] || [];
+      const shown = list.slice(0, 3);
+      const more = list.length - shown.length;
+      let inner = '<div class="cal-day">' + d + '</div>';
+      shown.forEach(function (it) {
+        const st = SCHED_STATUS[it.status] || SCHED_STATUS.idea;
+        const acc = state.accounts.find(function (a) { return a.id === it.accountId; });
+        const tip = (acc ? acc.nickname + '：' : '') + it.title + '（' + st.label + '）';
+        inner += '<div class="cal-item" title="' + esc(tip) + '"><i style="background:' + st.color + '"></i><span>' + esc(it.title) + '</span></div>';
+      });
+      if (more > 0) inner += '<div class="cal-more">+' + more + ' 条</div>';
+      cells += '<div class="cal-cell' + (ds === today ? ' today' : '') + '">' + inner + '</div>';
+    }
+
+    const prefix = y + '-' + pad2(m + 1);
+    const monthItems = state.schedule
+      .filter(function (it) { return it.date.indexOf(prefix) === 0; })
+      .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); });
+
+    const listHtml = monthItems.length
+      ? '<div class="table-wrap"><table><thead><tr><th>日期</th><th>选题 / 标题</th><th>账号</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+        monthItems.map(function (it) {
+          const acc = state.accounts.find(function (a) { return a.id === it.accountId; });
+          return '<tr>' +
+            '<td>' + esc(it.date) + '</td>' +
+            '<td class="strong">' + esc(it.title) + '</td>' +
+            '<td>' + (acc ? esc(acc.nickname) : '<span class="muted">—</span>') + '</td>' +
+            '<td><select data-change="sched-status" data-id="' + esc(it.id) + '">' +
+              Object.keys(SCHED_STATUS).map(function (k) {
+                return '<option value="' + k + '"' + (it.status === k ? ' selected' : '') + '>' + SCHED_STATUS[k].label + '</option>';
+              }).join('') +
+            '</select></td>' +
+            '<td class="ops">' +
+              '<button class="btn sm" type="button" data-action="edit-schedule" data-id="' + esc(it.id) + '">编辑</button>' +
+              '<button class="btn sm danger" type="button" data-action="delete-schedule" data-id="' + esc(it.id) + '">删除</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div>'
+      : emptyHtml('本月还没有排期，用上面的表单添加。');
+
+    const cal = '<div class="card">' +
+      '<div class="cal-head">' +
+        '<span class="cal-title">' + y + ' 年 ' + (m + 1) + ' 月</span>' +
+        '<button class="btn sm" type="button" data-action="cal-prev">上月</button>' +
+        '<button class="btn sm" type="button" data-action="cal-next">下月</button>' +
+        '<button class="btn sm" type="button" data-action="cal-today">回到本月</button>' +
+        '<span class="hint" style="margin-left:auto">本月 ' + monthItems.length + ' 条排期</span>' +
+      '</div>' +
+      '<div class="cal-grid">' +
+        ['一', '二', '三', '四', '五', '六', '日'].map(function (d) { return '<div class="cal-dow">' + d + '</div>'; }).join('') +
+        cells +
+      '</div>' +
+    '</div>' +
+    '<div class="card"><div class="card-title">本月排期（' + monthItems.length + '）</div>' + listHtml + '</div>';
+
+    return form + cal;
+  }
+
+  // ---------- stats ----------
+  function statChartHtml() {
+    const sel = state.accounts.find(function (a) { return a.id === ui.statAccountId; });
+    if (!sel) return '';
+    const recs = state.stats
+      .filter(function (s) { return s.accountId === sel.id; })
+      .sort(function (a, b) { return a.date.localeCompare(b.date); });
+    if (!recs.length) return '<div class="empty">该账号还没有记录，添加第一条后生成趋势图。</div>';
+
+    const W = 640, H = 220, padL = 42, padR = 16, padT = 16, padB = 28;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxVal = Math.max.apply(null, [FAN_TARGET].concat(recs.map(function (r) { return r.fans; })));
+    const yMax = Math.max(10, Math.ceil(maxVal / 10) * 10);
+    function xAt(i) { return recs.length === 1 ? padL + plotW / 2 : padL + (plotW * i) / (recs.length - 1); }
+    function yAt(v) { return padT + plotH * (1 - v / yMax); }
+
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" preserveAspectRatio="xMidYMid meet">';
+    for (let k = 0; k <= 4; k++) {
+      const val = Math.round(yMax * k / 4);
+      const yy = yAt(val).toFixed(1);
+      svg += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke="#e5e7eb" stroke-width="1"/>';
+      svg += '<text x="' + (padL - 8) + '" y="' + (yAt(val) + 4).toFixed(1) + '" text-anchor="end">' + val + '</text>';
+    }
+    if (FAN_TARGET <= yMax) {
+      const ty = yAt(FAN_TARGET).toFixed(1);
+      svg += '<line x1="' + padL + '" y1="' + ty + '" x2="' + (W - padR) + '" y2="' + ty + '" stroke="#d97706" stroke-width="1" stroke-dasharray="4 4"/>';
+      svg += '<text x="' + (W - padR) + '" y="' + (yAt(FAN_TARGET) - 5).toFixed(1) + '" text-anchor="end" class="warn">老号线 ' + FAN_TARGET + '</text>';
+    }
+    const pts = recs.map(function (r, i) { return xAt(i).toFixed(1) + ',' + yAt(r.fans).toFixed(1); });
+    if (recs.length > 1) {
+      svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+    recs.forEach(function (r, i) {
+      svg += '<circle cx="' + xAt(i).toFixed(1) + '" cy="' + yAt(r.fans).toFixed(1) + '" r="3.5" fill="#2563eb"/>';
+    });
+    const labelIdx = recs.length <= 1 ? [0] : [0, recs.length - 1];
+    labelIdx.forEach(function (i) {
+      const anchor = recs.length === 1 ? 'middle' : (i === 0 ? 'start' : 'end');
+      svg += '<text x="' + xAt(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + anchor + '">' + esc(recs[i].date.slice(5)) + '</text>';
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
+  function statsHtml() {
+    const accs = state.accounts;
+    if (!accs.length) return '<div class="card">' + emptyHtml('还没有账号，请先在「账号」页添加。') + '</div>';
+    const sel = ui.statAccountId;
+    const recsDesc = state.stats
+      .filter(function (s) { return s.accountId === sel; })
+      .sort(function (a, b) { return b.date.localeCompare(a.date); });
+
+    const form = '<form class="card form" data-form="stat">' +
+      '<div class="form-title">添加数据记录</div>' +
+      '<div class="form-row">' +
+        '<label>账号<select name="accountId">' + accs.map(function (a) {
+          return '<option value="' + esc(a.id) + '"' + (a.id === sel ? ' selected' : '') + '>' + esc(a.nickname) + '（' + roleLabel(a.role) + '）</option>';
+        }).join('') + '</select></label>' +
+        '<label>日期<input type="date" name="date" value="' + todayStr() + '" required></label>' +
+        '<label>粉丝数<input type="number" name="fans" min="0" step="1" required placeholder="当前总粉丝"></label>' +
+        '<label>播放<input type="number" name="plays" min="0" step="1" placeholder="选填"></label>' +
+        '<label>点赞<input type="number" name="likes" min="0" step="1" placeholder="选填"></label>' +
+        '<button class="btn primary" type="submit">保存记录</button>' +
+      '</div>' +
+      '<div class="hint">同一账号同一天重复保存会覆盖当天记录；保存后账号的当前粉丝数同步为此处填写的粉丝数。</div>' +
+    '</form>';
+
+    const chartCard = '<div class="card">' +
+      '<div class="card-head"><div class="card-title" style="margin:0">粉丝趋势</div>' +
+        '<select data-change="stat-account">' + accs.map(function (a) {
+          return '<option value="' + esc(a.id) + '"' + (a.id === sel ? ' selected' : '') + '>' + esc(a.nickname) + '</option>';
+        }).join('') + '</select></div>' +
+      statChartHtml() +
+    '</div>';
+
+    const rows = recsDesc.map(function (r) {
+      return '<tr><td>' + esc(r.date) + '</td><td>' + r.fans + '</td>' +
+        '<td>' + (r.plays ? r.plays : '<span class="muted">—</span>') + '</td>' +
+        '<td>' + (r.likes ? r.likes : '<span class="muted">—</span>') + '</td>' +
+        '<td class="ops"><button class="btn sm danger" type="button" data-action="delete-stat" data-id="' + esc(r.id) + '">删除</button></td></tr>';
+    }).join('');
+    const tableCard = '<div class="card"><div class="card-title">' + esc(accName(sel)) + ' 的记录（' + recsDesc.length + '）</div>' +
+      (recsDesc.length
+        ? '<div class="table-wrap"><table><thead><tr><th>日期</th><th>粉丝</th><th>播放</th><th>点赞</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : emptyHtml('还没有记录。')) +
+      '</div>';
+
+    return form + chartCard + tableCard;
+  }
+
+  // ---------- links ----------
+  function linksHtml() {
+    const bs = state.accounts.filter(function (a) { return a.role === 'B'; });
+    const as = state.accounts.filter(function (a) { return a.role === 'A'; });
+    let form;
+    if (bs.length && as.length) {
+      form = '<form class="card form" data-form="link">' +
+        '<div class="form-title">记录一次导流</div>' +
+        '<div class="form-row">' +
+          '<label>老号 B（来源）<select name="fromId">' + bs.map(function (a) {
+            return '<option value="' + esc(a.id) + '">' + esc(a.nickname) + '（' + a.fans + ' 粉）</option>';
+          }).join('') + '</select></label>' +
+          '<label>生产号 A（目标）<select name="toId">' + as.map(function (a) {
+            return '<option value="' + esc(a.id) + '">' + esc(a.nickname) + '（' + a.fans + ' 粉）</option>';
+          }).join('') + '</select></label>' +
+          '<label>方式<select name="method">' + Object.keys(LINK_METHODS).map(function (k) {
+            return '<option value="' + k + '">' + LINK_METHODS[k].label + '</option>';
+          }).join('') + '</select></label>' +
+          '<label>日期<input type="date" name="date" value="' + todayStr() + '" required></label>' +
+          '<label class="grow">备注<input name="note" maxlength="80" placeholder="如：合拍第 3 条视频"></label>' +
+          '<button class="btn primary" type="submit">添加记录</button>' +
+        '</div>' +
+        '<div class="hint">只用推荐路径（合拍、@、主页推荐、直播连麦）；不要在评论、私信里直接发「去关注 xx」。</div>' +
+      '</form>';
+    } else {
+      const msg = bs.length ? '还没有 A 号，导流需要至少 1 个 A 生产号。'
+        : (as.length ? '还没有 B 老号，先把一个号养到 50 粉或添加已有老号。' : '至少需要 1 个 B 老号和 1 个 A 号。');
+      form = '<div class="card">' + emptyHtml(msg) + '</div>';
+    }
+
+    const aSummary = as.length
+      ? '<div class="card"><div class="card-title">A 号获导流情况</div><div class="table-wrap"><table>' +
+        '<thead><tr><th>A 号</th><th>粉丝进度</th><th>已获导流</th><th>来源 B</th></tr></thead><tbody>' +
+        as.map(function (a) {
+          const ls = state.links.filter(function (l) { return l.toId === a.id; });
+          const srcNames = [];
+          ls.forEach(function (l) {
+            const n = accName(l.fromId);
+            if (srcNames.indexOf(n) === -1) srcNames.push(n);
+          });
+          const pct = Math.min(100, Math.round(a.fans / FAN_TARGET * 100));
+          const reached = a.fans >= FAN_TARGET;
+          return '<tr><td><span class="strong">' + esc(a.nickname) + '</span></td>' +
+            '<td><div class="fan-cell"><span>' + a.fans + ' / ' + FAN_TARGET + (reached ? ' <span class="badge amber">可转老号</span>' : '') + '</span>' +
+              '<div class="bar' + (reached ? ' done' : '') + '"><i style="width:' + pct + '%"></i></div></div></td>' +
+            '<td>' + ls.length + ' 次</td>' +
+            '<td>' + (srcNames.length ? srcNames.map(function (n) { return '<span class="tag">' + esc(n) + '</span>'; }).join('') : '<span class="muted">—</span>') + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div></div>'
+      : '';
+
+    const rows = state.links.slice()
+      .sort(function (x, y) { return y.date.localeCompare(x.date); })
+      .map(function (l) {
+        const m = LINK_METHODS[l.method] || LINK_METHODS.other;
+        return '<tr>' +
+          '<td>' + esc(accName(l.fromId)) + '</td>' +
+          '<td>' + esc(accName(l.toId)) + '</td>' +
+          '<td><span class="badge ' + (m.ok ? 'blue' : 'red') + '">' + esc(m.label) + '</span></td>' +
+          '<td>' + esc(l.date) + '</td>' +
+          '<td class="note-cell">' + esc(l.note || '—') + '</td>' +
+          '<td class="ops"><button class="btn sm danger" type="button" data-action="delete-link" data-id="' + esc(l.id) + '">删除</button></td>' +
+        '</tr>';
+      }).join('');
+    const tableCard = '<div class="card"><div class="card-title">导流记录（' + state.links.length + '）</div>' +
+      (state.links.length
+        ? '<div class="table-wrap"><table><thead><tr><th>来源 B</th><th>目标 A</th><th>方式</th><th>日期</th><th>备注</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : emptyHtml('还没有导流记录。')) +
+      '</div>';
+    return form + aSummary + tableCard;
+  }
+
+  // ---------- risks ----------
+  function risksHtml() {
+    const accs = state.accounts;
+    const form = accs.length
+      ? '<form class="card form" data-form="risk">' +
+        '<div class="form-title">记录风控事件</div>' +
+        '<div class="form-row">' +
+          '<label>账号<select name="accountId">' + accs.map(function (a) {
+            return '<option value="' + esc(a.id) + '">' + esc(a.nickname) + '（' + roleLabel(a.role) + '）</option>';
+          }).join('') + '</select></label>' +
+          '<label>日期<input type="date" name="date" value="' + todayStr() + '" required></label>' +
+          '<label>类型<select name="type">' + Object.keys(RISK_TYPES).map(function (k) {
+            return '<option value="' + k + '">' + RISK_TYPES[k] + '</option>';
+          }).join('') + '</select></label>' +
+          '<label class="grow">说明<input name="note" maxlength="100" placeholder="如：作品播放骤降为个位数 / 收到违规通知"></label>' +
+          '<button class="btn primary" type="submit">添加记录</button>' +
+        '</div>' +
+      '</form>'
+      : '<div class="card">' + emptyHtml('还没有账号，请先在「账号」页添加。') + '</div>';
+
+    const rows = state.risks.slice()
+      .sort(function (a, b) { return b.date.localeCompare(a.date); })
+      .map(function (r) {
+        return '<tr>' +
+          '<td>' + esc(r.date) + '</td>' +
+          '<td>' + esc(accName(r.accountId)) + '</td>' +
+          '<td><span class="badge ' + (RISK_BADGE[r.type] || 'gray') + '">' + esc(RISK_TYPES[r.type] || '其他') + '</span></td>' +
+          '<td class="note-cell">' + esc(r.note || '—') + '</td>' +
+          '<td class="ops"><button class="btn sm danger" type="button" data-action="delete-risk" data-id="' + esc(r.id) + '">删除</button></td>' +
+        '</tr>';
+      }).join('');
+    const tableCard = '<div class="card"><div class="card-title">风控记录（' + state.risks.length + '）</div>' +
+      (state.risks.length
+        ? '<div class="table-wrap"><table><thead><tr><th>日期</th><th>账号</th><th>类型</th><th>说明</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : emptyHtml('还没有风控记录。遇到限流、违规提醒、换设备登录时记一笔。')) +
+      '</div>';
+    return form + tableCard;
+  }
+
+  // ---------- backup ----------
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const now = new Date();
+    const stamp = '' + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + '-' + pad2(now.getHours()) + pad2(now.getMinutes());
+    a.href = url;
+    a.download = 'douyin-matrix-backup-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('已导出备份文件');
+  }
+
+  async function handleImportFile(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad');
+      const sink = cloudEnabled() ? '并同步到云端' : (dataFile.handle ? '并写回 ' + dataFile.name : '');
+      if (!confirm('导入将覆盖当前全部数据' + sink + '，确定继续？')) return;
+      state = normalizeState(parsed);
+      tmp.editAccountId = tmp.editDeviceId = tmp.editSchedId = null;
+      saveState();
+      clampUi();
+      saveUi();
+      render();
+      toast('导入成功');
+    } catch (err) {
+      toast('导入失败：不是有效的备份文件', 'warn');
+    }
+  }
+
+  // ---------- mutations ----------
+  function convertAccount(id) {
+    const acc = state.accounts.find(function (a) { return a.id === id; });
+    if (!acc || acc.role !== 'A') return;
+    if (acc.fans < FAN_TARGET) { toast('粉丝需达到 ' + FAN_TARGET + ' 才能转老号', 'warn'); return; }
+    if (!confirm('将「' + acc.nickname + '」转为老号 B？转为 B 后可给其他 A 号导流。')) return;
+    acc.role = 'B';
+    logEvent(acc.id, '转为老号 B（粉丝 ' + acc.fans + '）');
+    saveState();
+    render();
+    toast('已转为老号 B');
+  }
+
+  function graduateAccount(id) {
+    const acc = state.accounts.find(function (a) { return a.id === id; });
+    if (!acc || acc.role !== 'T') return;
+    const w = warmState(acc);
+    if (w.start && !w.complete && w.stage < 3) {
+      toast('至少到 Day3 再转生产号', 'warn');
+      return;
+    }
+    let msg = '将「' + acc.nickname + '」转为生产号 A？';
+    if (!w.complete) {
+      const gap = w.start ? warmDayGap(w, w.firstPending) : '';
+      msg = '「' + acc.nickname + '」Day' + w.firstPending + ' 还没达标' + (gap ? '（' + gap + '）' : '') + '，仍要转为生产号？';
+    }
+    if (!confirm(msg)) return;
+    acc.role = 'A';
+    logEvent(acc.id, '新号起号完成，转为生产号');
+    saveState();
+    render();
+    toast('已转为生产号');
+  }
+
+  function deleteAccount(id) {
+    const acc = state.accounts.find(function (a) { return a.id === id; });
+    if (!acc) return;
+    if (!confirm('删除账号「' + acc.nickname + '」？关联的排期、数据、导流和风控记录会一并删除。')) return;
+    state.accounts = state.accounts.filter(function (a) { return a.id !== id; });
+    state.schedule = state.schedule.filter(function (s) { return s.accountId !== id; });
+    state.stats = state.stats.filter(function (s) { return s.accountId !== id; });
+    state.links = state.links.filter(function (l) { return l.fromId !== id && l.toId !== id; });
+    state.risks = state.risks.filter(function (r) { return r.accountId !== id; });
+    state.events = state.events.filter(function (ev) { return ev.accountId !== id; });
+    delete state.warmChecks[id];
+    delete state.warmMetrics[id];
+    Object.keys(state.sopRecords).forEach(function (date) {
+      const day = state.sopRecords[date];
+      delete day[id];
+      if (!Object.keys(day).length) delete state.sopRecords[date];
+    });
+    if (tmp.editAccountId === id) tmp.editAccountId = null;
+    saveState();
+    render();
+    toast('账号已删除');
+  }
+
+  function deleteDevice(id) {
+    const dev = state.devices.find(function (d) { return d.id === id; });
+    if (!dev) return;
+    const bound = state.accounts.filter(function (a) { return a.deviceId === id; });
+    const msg = bound.length
+      ? '删除设备「' + dev.name + '」？绑定的 ' + bound.length + ' 个账号将解除绑定。'
+      : '删除设备「' + dev.name + '」？';
+    if (!confirm(msg)) return;
+    bound.forEach(function (a) { a.deviceId = ''; });
+    state.devices = state.devices.filter(function (d) { return d.id !== id; });
+    if (tmp.editDeviceId === id) tmp.editDeviceId = null;
+    saveState();
+    render();
+    toast('设备已删除');
+  }
+
+  function deleteTemplate(id) {
+    const tpl = state.sopTemplates.find(function (t) { return t.id === id; });
+    if (!tpl) return;
+    if (!confirm('删除任务模板「' + tpl.name + '」？各账号的这项勾选记录会一并清除。')) return;
+    state.sopTemplates = state.sopTemplates.filter(function (t) { return t.id !== id; });
+    Object.keys(state.sopRecords).forEach(function (date) {
+      const day = state.sopRecords[date];
+      Object.keys(day).forEach(function (accId) {
+        delete day[accId][id];
+        if (!Object.keys(day[accId]).length) delete day[accId];
+      });
+      if (!Object.keys(day).length) delete state.sopRecords[date];
+    });
+    saveState();
+    render();
+    toast('模板已删除');
+  }
+
+  function findOrCreateDevice(name) {
+    const t = trim(name);
+    if (!t) return '';
+    let dev = state.devices.find(function (d) { return d.name === t; });
+    if (!dev) {
+      dev = { id: uid(), name: t, sim: '', network: '' };
+      state.devices.push(dev);
+    }
+    return dev.id;
+  }
+
+  // ---------- events ----------
+  document.addEventListener('click', function (e) {
+    const tabBtn = e.target.closest('#nav button[data-tab]');
+    if (tabBtn) {
+      ui.tab = tabBtn.dataset.tab;
+      tmp.editAccountId = tmp.editDeviceId = tmp.editSchedId = null;
+      saveUi();
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const action = el.dataset.action;
+    const id = el.dataset.id;
+    switch (action) {
+      case 'export': exportData(); break;
+      case 'import': document.getElementById('importFile').click(); break;
+      case 'bind-file': bindFile(); break;
+      case 'create-file': createFile(); break;
+      case 'restore-file': restoreFile(); break;
+      case 'restore-prev': restorePrevFile(); break;
+      case 'unlink-file': unlinkFile(); break;
+      case 'cloud-open': openCloudModal(); break;
+      case 'cloud-cancel': closeCloudModal(); break;
+      case 'cloud-sync': syncCloudNow(); break;
+      case 'cloud-disconnect': disconnectCloud(); break;
+      case 'edit-account': tmp.editAccountId = id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+      case 'cancel-edit-account': tmp.editAccountId = null; render(); break;
+      case 'convert-account': convertAccount(id); break;
+      case 'graduate-account': graduateAccount(id); break;
+      case 'go-sop': ui.tab = 'sop'; saveUi(); render(); break;
+      case 'add-recommended-tpl': {
+        const defs = defaultTemplates();
+        let added = 0;
+        defs.forEach(function (t) {
+          if (state.sopTemplates.some(function (x) { return x.name === t.name && x.role === t.role; })) return;
+          state.sopTemplates.push(t);
+          added++;
+        });
+        if (!added) { toast('推荐模板都已存在'); break; }
+        saveState(); render();
+        toast('已添加 ' + added + ' 个推荐模板');
+        break;
+      }
+      case 'delete-account': deleteAccount(id); break;
+      case 'edit-device': tmp.editDeviceId = id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+      case 'cancel-edit-device': tmp.editDeviceId = null; render(); break;
+      case 'delete-device': deleteDevice(id); break;
+      case 'delete-tpl': deleteTemplate(id); break;
+      case 'edit-schedule': tmp.editSchedId = id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+      case 'cancel-edit-schedule': tmp.editSchedId = null; render(); break;
+      case 'delete-schedule': {
+        if (!confirm('删除这条排期？')) break;
+        state.schedule = state.schedule.filter(function (s) { return s.id !== id; });
+        if (tmp.editSchedId === id) tmp.editSchedId = null;
+        saveState(); render(); toast('已删除');
+        break;
+      }
+      case 'delete-stat': {
+        if (!confirm('删除这条数据记录？')) break;
+        state.stats = state.stats.filter(function (s) { return s.id !== id; });
+        saveState(); render(); toast('已删除');
+        break;
+      }
+      case 'delete-link': {
+        if (!confirm('删除这条导流记录？')) break;
+        state.links = state.links.filter(function (l) { return l.id !== id; });
+        saveState(); render(); toast('已删除');
+        break;
+      }
+      case 'delete-risk': {
+        if (!confirm('删除这条风控记录？')) break;
+        state.risks = state.risks.filter(function (r) { return r.id !== id; });
+        saveState(); render(); toast('已删除');
+        break;
+      }
+      case 'cal-prev': {
+        let m = ui.schedMonth - 1, y = ui.schedYear;
+        if (m < 0) { m = 11; y -= 1; }
+        ui.schedMonth = m;
+        ui.schedYear = Math.max(2000, y);
+        saveUi(); render();
+        break;
+      }
+      case 'cal-next': {
+        let m = ui.schedMonth + 1, y = ui.schedYear;
+        if (m > 11) { m = 0; y += 1; }
+        ui.schedMonth = m;
+        ui.schedYear = Math.min(2100, y);
+        saveUi(); render();
+        break;
+      }
+      case 'cal-today': {
+        const now = new Date();
+        ui.schedYear = now.getFullYear();
+        ui.schedMonth = now.getMonth();
+        saveUi(); render();
+        break;
+      }
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    const t = e.target;
+    if (t.id === 'sopDate') {
+      ui.sopDate = isDateStr(t.value) ? t.value : todayStr();
+      saveUi(); render();
+      return;
+    }
+    if (t.id === 'importFile') { handleImportFile(t); return; }
+    if (t.matches('input[data-sop-acc]')) {
+      const accId = t.dataset.sopAcc, tplId = t.dataset.sopTpl;
+      const date = ui.sopDate;
+      const rec = state.sopRecords;
+      if (!rec[date]) rec[date] = {};
+      const day = rec[date];
+      if (!day[accId]) day[accId] = {};
+      if (t.checked) day[accId][tplId] = true;
+      else delete day[accId][tplId];
+      if (!Object.keys(day[accId]).length) delete day[accId];
+      if (!Object.keys(day).length) delete rec[date];
+      saveState();
+      render();
+      return;
+    }
+    if (t.matches('input[data-warm-acc]')) {
+      const accId = t.dataset.warmAcc, dayKey = t.dataset.warmDay, key = t.dataset.warmKey;
+      if (!state.warmChecks[accId]) state.warmChecks[accId] = {};
+      if (!state.warmChecks[accId][dayKey]) state.warmChecks[accId][dayKey] = {};
+      if (t.checked) state.warmChecks[accId][dayKey][key] = true;
+      else delete state.warmChecks[accId][dayKey][key];
+      if (!Object.keys(state.warmChecks[accId][dayKey]).length) delete state.warmChecks[accId][dayKey];
+      if (!Object.keys(state.warmChecks[accId]).length) delete state.warmChecks[accId];
+      saveState();
+      render();
+      return;
+    }
+    if (t.matches('input[data-warm-metric]')) {
+      const accId = t.dataset.warmId, key = t.dataset.warmMetric;
+      if (!state.warmMetrics[accId]) state.warmMetrics[accId] = { visitors: 0, collects: 0 };
+      state.warmMetrics[accId][key] = clampNum(t.value, 0, 999999, 0);
+      saveState();
+      render();
+      return;
+    }
+    if (t.matches('select[data-change="sched-status"]')) {
+      const it = state.schedule.find(function (s) { return s.id === t.dataset.id; });
+      if (it && SCHED_STATUS[t.value]) {
+        it.status = t.value;
+        saveState(); render();
+      }
+      return;
+    }
+    if (t.matches('select[data-change="stat-account"]')) {
+      ui.statAccountId = t.value;
+      saveUi(); render();
+      return;
+    }
+  });
+
+  document.addEventListener('submit', function (e) {
+    const form = e.target.closest('form[data-form]');
+    if (!form) return;
+    e.preventDefault();
+    const type = form.dataset.form;
+    const fd = new FormData(form);
+
+    if (type === 'cloud-config') {
+      const repo = trim(fd.get('repo'));
+      const branch = trim(fd.get('branch')) || 'main';
+      const path = trim(fd.get('path')).replace(/^\/+/, '') || 'data.json';
+      const token = trim(fd.get('token')) || cloudCfg.token || '';
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast('仓库格式应为 owner/repo');
+      if (!token) return toast('请填写 GitHub Token');
+      connectCloud({ repo: repo, branch: branch, path: path, token: token });
+      return;
+    }
+
+    if (type === 'account') {
+      const loginDevice = trim(fd.get('loginDevice'));
+      if (!trim(fd.get('nickname'))) return toast('请填写昵称');
+      if (!trim(fd.get('phone'))) return toast('请填写手机号');
+      if (!loginDevice) return toast('请选择登录设备');
+      const data = {
+        nickname: trim(fd.get('nickname')),
+        douyinId: trim(fd.get('douyinId')),
+        role: ROLE_LABELS[fd.get('role')] ? String(fd.get('role')) : 'A',
+        fans: int(fd.get('fans')),
+        phone: trim(fd.get('phone')),
+        regDate: isDateStr(String(fd.get('regDate'))) ? String(fd.get('regDate')) : '',
+        warmStartDate: isDateStr(String(fd.get('warmStartDate'))) ? String(fd.get('warmStartDate')) : '',
+        positioning: trim(fd.get('positioning')),
+        realname: fd.get('realname') === 'on',
+        deviceId: findOrCreateDevice(loginDevice),
+        note: trim(fd.get('note')),
+      };
+      if (tmp.editAccountId) {
+        const acc = state.accounts.find(function (a) { return a.id === tmp.editAccountId; });
+        if (acc) {
+          const prevRole = acc.role;
+          const prevFans = acc.fans;
+          Object.assign(acc, data);
+          if (prevRole !== acc.role) logEvent(acc.id, '角色变更：' + roleFull(prevRole) + ' → ' + roleFull(acc.role));
+          else if (acc.role === 'A' && prevFans < FAN_TARGET && acc.fans >= FAN_TARGET) logEvent(acc.id, '粉丝达到 ' + acc.fans + '，可转老号');
+        }
+        tmp.editAccountId = null;
+        toast('已保存');
+      } else {
+        const nid = uid();
+        state.accounts.push(Object.assign({ id: nid, createdAt: todayStr() }, data));
+        logEvent(nid, '建档：' + roleFull(data.role) + '，粉丝 ' + data.fans);
+        toast('账号已添加');
+      }
+      saveState(); render();
+      return;
+    }
+
+    if (type === 'device') {
+      const data = { name: trim(fd.get('name')), sim: trim(fd.get('sim')), network: trim(fd.get('network')) };
+      if (!data.name) return toast('请填写设备名称');
+      if (tmp.editDeviceId) {
+        const dev = state.devices.find(function (d) { return d.id === tmp.editDeviceId; });
+        if (dev) Object.assign(dev, data);
+        tmp.editDeviceId = null;
+        toast('已保存');
+      } else {
+        state.devices.push(Object.assign({ id: uid() }, data));
+        toast('设备已添加');
+      }
+      saveState(); render();
+      return;
+    }
+
+    if (type === 'sop-tpl') {
+      const name = trim(fd.get('name'));
+      const role = ROLE_SCOPES[fd.get('role')] ? String(fd.get('role')) : 'A';
+      if (!name) return toast('请填写任务名称');
+      if (state.sopTemplates.some(function (t) { return t.name === name && t.role === role; })) return toast('已有同名任务');
+      state.sopTemplates.push({ id: uid(), name: name, role: role });
+      saveState(); render(); toast('模板已添加');
+      return;
+    }
+
+    if (type === 'schedule') {
+      const data = {
+        accountId: String(fd.get('accountId') || ''),
+        date: isDateStr(String(fd.get('date'))) ? String(fd.get('date')) : todayStr(),
+        title: trim(fd.get('title')),
+        status: SCHED_STATUS[fd.get('status')] ? String(fd.get('status')) : 'idea',
+      };
+      if (!state.accounts.some(function (a) { return a.id === data.accountId; })) return toast('请选择账号');
+      if (!data.title) return toast('请填写选题 / 标题');
+      if (tmp.editSchedId) {
+        const it = state.schedule.find(function (s) { return s.id === tmp.editSchedId; });
+        if (it) Object.assign(it, data);
+        tmp.editSchedId = null;
+        toast('已保存');
+      } else {
+        state.schedule.push(Object.assign({ id: uid() }, data));
+        toast('排期已添加');
+      }
+      ui.schedAccountId = data.accountId;
+      const parts = data.date.split('-').map(Number);
+      ui.schedYear = parts[0];
+      ui.schedMonth = parts[1] - 1;
+      saveUi(); saveState(); render();
+      return;
+    }
+
+    if (type === 'stat') {
+      const data = {
+        accountId: String(fd.get('accountId') || ''),
+        date: isDateStr(String(fd.get('date'))) ? String(fd.get('date')) : todayStr(),
+        fans: int(fd.get('fans')),
+        plays: int(fd.get('plays')),
+        likes: int(fd.get('likes')),
+      };
+      if (!state.accounts.some(function (a) { return a.id === data.accountId; })) return toast('请选择账号');
+      const existing = state.stats.find(function (s) { return s.accountId === data.accountId && s.date === data.date; });
+      if (existing) Object.assign(existing, data);
+      else state.stats.push(Object.assign({ id: uid() }, data));
+      const acc = state.accounts.find(function (a) { return a.id === data.accountId; });
+      if (acc) {
+        const prevFans = acc.fans;
+        acc.fans = data.fans;
+        if (acc.role === 'A' && prevFans < FAN_TARGET && acc.fans >= FAN_TARGET) logEvent(acc.id, '粉丝达到 ' + acc.fans + '，可转老号');
+      }
+      ui.statAccountId = data.accountId;
+      saveUi(); saveState(); render();
+      toast(existing ? '已更新该日记录' : '记录已添加');
+      return;
+    }
+
+    if (type === 'link') {
+      const data = {
+        fromId: String(fd.get('fromId') || ''),
+        toId: String(fd.get('toId') || ''),
+        method: LINK_METHODS[fd.get('method')] ? String(fd.get('method')) : 'other',
+        date: isDateStr(String(fd.get('date'))) ? String(fd.get('date')) : todayStr(),
+        note: trim(fd.get('note')),
+      };
+      if (!state.accounts.some(function (a) { return a.id === data.fromId; }) || !state.accounts.some(function (a) { return a.id === data.toId; })) {
+        return toast('请选择来源 B 号和目标 A 号');
+      }
+      state.links.push(Object.assign({ id: uid() }, data));
+      saveState(); render();
+      if (LINK_METHODS[data.method].ok) toast('已记录导流关系');
+      else toast('已记录，注意：该方式存在导流违规风险', 'warn');
+      return;
+    }
+
+    if (type === 'risk') {
+      const data = {
+        accountId: String(fd.get('accountId') || ''),
+        date: isDateStr(String(fd.get('date'))) ? String(fd.get('date')) : todayStr(),
+        type: RISK_TYPES[fd.get('type')] ? String(fd.get('type')) : 'other',
+        note: trim(fd.get('note')),
+      };
+      if (!state.accounts.some(function (a) { return a.id === data.accountId; })) return toast('请选择账号');
+      state.risks.push(Object.assign({ id: uid() }, data));
+      saveState(); render(); toast('已记录');
+      return;
+    }
+  });
+
+  function init() {
+    document.getElementById('nav').innerHTML = TABS.map(function (t) {
+      return '<button type="button" data-tab="' + t.id + '">' + esc(t.label) + '</button>';
+    }).join('');
+    clampUi();
+    render();
+    initCloud();
+    initFile();
+    window.addEventListener('focus', maybePullCloud);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) maybePullCloud();
+    });
+  }
+  init();
+})();
+</script>
+</body>
+</html>
