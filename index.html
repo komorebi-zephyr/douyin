@@ -52,6 +52,7 @@
   #nav button:hover { background: #f3f4f6; }
   #nav button.active { background: #eff6ff; color: var(--accent); font-weight: 600; }
   .side-foot { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .side-toggle { display: none; }
   .side-btn {
     border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 7px 10px;
     font-size: 13px; cursor: pointer; font-family: inherit; color: #374151;
@@ -223,6 +224,82 @@
     .side { width: 150px; flex-basis: 150px; }
     .main { padding: 18px 16px 40px; }
   }
+
+  @media (max-width: 768px) {
+    html, body { height: auto; }
+    .app { display: block; min-height: 100vh; }
+    .side {
+      width: 100%; flex: none; height: auto; position: sticky; top: 0; z-index: 40;
+      padding: 8px 12px 6px; border-right: 0; border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 16px; line-height: 32px; padding: 0 56px 0 0; }
+    .brand-sub { display: none; }
+    .side-toggle {
+      display: block; position: absolute; top: 8px; right: 12px; height: 30px;
+      border: 1px solid var(--border); background: #fff; border-radius: 8px;
+      padding: 0 10px; font-size: 12px; color: #374151; font-family: inherit; cursor: pointer;
+    }
+    .side.open .side-toggle { border-color: var(--accent); color: var(--accent); background: #eff6ff; }
+    #nav {
+      flex: none; flex-direction: row; gap: 4px; overflow-x: auto; padding: 4px 0 2px;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    #nav::-webkit-scrollbar { display: none; }
+    #nav button { flex: 0 0 auto; padding: 7px 10px; font-size: 13px; white-space: nowrap; }
+    .side-foot { display: none; margin-top: 6px; padding-top: 10px; max-height: 68vh; overflow-y: auto; }
+    .side.open .side-foot { display: flex; }
+    .side-btn { padding: 9px 10px; min-height: 36px; }
+
+    .main { padding: 14px 12px 36px; max-width: none; }
+    .topbar { margin-bottom: 12px; }
+    .topbar h1 { font-size: 18px; }
+    .card { padding: 14px; margin-bottom: 12px; }
+    .card-head { flex-wrap: wrap; gap: 8px; }
+    .card-title { font-size: 14px; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .stat { padding: 12px; }
+    .stat .v { font-size: 20px; }
+
+    .form-row { gap: 10px; margin-bottom: 10px; }
+    .form-row label, .form-row label.grow { flex: 1 1 100%; min-width: 0; width: 100%; }
+    .form-row label.check { flex: 0 0 auto; width: auto; padding-bottom: 0; }
+    input:not([type=checkbox]):not([type=radio]):not([type=file]), select {
+      width: 100%; min-width: 0; font-size: 16px; padding: 9px 10px;
+    }
+    .form-inline { flex-wrap: wrap; }
+    .form-inline input { flex: 1 1 100%; max-width: none; }
+    .form-actions { flex-wrap: wrap; }
+    .form-actions .btn { flex: 1 1 auto; padding: 9px 14px; }
+    .btn { padding: 8px 12px; }
+    .btn.sm { padding: 6px 9px; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .table-wrap table { min-width: 640px; }
+    .table-wrap .sop-table { min-width: 900px; }
+    .sop-top { gap: 10px; }
+    .inline-field { width: 100%; }
+    .inline-field input { flex: 1; width: auto; }
+    .prog-row .name { width: 100%; white-space: normal; }
+    .prog-row .bar { max-width: none; flex: 1 1 140px; }
+    .alert { flex-wrap: wrap; }
+    .funnel { gap: 6px; }
+    .funnel-step { flex: 1 1 calc(50% - 3px); min-width: 0; padding: 8px; }
+    .funnel .arrow { display: none; }
+    .funnel-step .fv { font-size: 19px; }
+    .tpl-list { gap: 6px; }
+
+    .warm-item { padding: 10px; }
+    .warm-head .btn { margin-left: 0; }
+    .warm-day .warm-metric input[type=number] { width: 84px; min-width: 84px; font-size: 16px; }
+
+    .cal-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .cal-grid { min-width: 640px; }
+
+    .modal-mask { padding: 12px; align-items: flex-start; }
+    .modal-card { width: 100%; padding: 14px; }
+    .modal-card .form-row label.grow { min-width: 0; }
+    .toast { max-width: calc(100vw - 32px); bottom: 18px; }
+  }
 </style>
 </head>
 <body>
@@ -230,6 +307,7 @@
   <aside class="side">
     <div class="brand">矩阵管家</div>
     <div class="brand-sub">抖音多账号管理</div>
+    <button class="side-toggle" type="button" data-action="toggle-side-foot">数据</button>
     <nav id="nav"></nav>
     <div class="side-foot">
       <div id="cloudBox"></div>
@@ -2047,10 +2125,10 @@
         '<button class="btn sm" type="button" data-action="cal-today">回到本月</button>' +
         '<span class="hint" style="margin-left:auto">本月 ' + monthItems.length + ' 条排期</span>' +
       '</div>' +
-      '<div class="cal-grid">' +
+      '<div class="cal-scroll"><div class="cal-grid">' +
         ['一', '二', '三', '四', '五', '六', '日'].map(function (d) { return '<div class="cal-dow">' + d + '</div>'; }).join('') +
         cells +
-      '</div>' +
+      '</div></div>' +
     '</div>' +
     '<div class="card"><div class="card-title">本月排期（' + monthItems.length + '）</div>' + listHtml + '</div>';
 
@@ -2414,6 +2492,11 @@
     const action = el.dataset.action;
     const id = el.dataset.id;
     switch (action) {
+      case 'toggle-side-foot': {
+        const side = document.querySelector('.side');
+        if (side) side.classList.toggle('open');
+        break;
+      }
       case 'export': exportData(); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'bind-file': bindFile(); break;
