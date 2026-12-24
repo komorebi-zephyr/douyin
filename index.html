@@ -207,7 +207,7 @@
   .warm-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
   .warm-item:last-child { margin-bottom: 0; }
   .warm-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .warm-head .btn { margin-left: auto; }
+  .warm-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .warm-day { border-top: 1px solid #f0f1f3; margin-top: 10px; padding-top: 8px; }
   .warm-day.cur { border: 1px solid #93c5fd; background: #f8fbff; border-radius: 8px; padding: 8px 10px; }
   .warm-day.done { border: 1px solid #bbf7d0; background: #f6fef9; border-radius: 8px; padding: 8px 10px; }
@@ -289,7 +289,7 @@
     .tpl-list { gap: 6px; }
 
     .warm-item { padding: 10px; }
-    .warm-head .btn { margin-left: 0; }
+    .warm-actions { margin-left: 0; }
     .warm-day .warm-metric input[type=number] { width: 84px; min-width: 84px; font-size: 16px; }
 
     .cal-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -638,6 +638,9 @@
       schedMonth: now.getMonth(),
       schedAccountId: '',
       statAccountId: '',
+      warmCardOpen: true,
+      warmProgOpen: true,
+      warmCollapsed: {},
     };
   }
   function loadUi() {
@@ -653,6 +656,13 @@
       base.schedMonth = clampNum(p.schedMonth, 0, 11, base.schedMonth);
       if (typeof p.schedAccountId === 'string') base.schedAccountId = p.schedAccountId;
       if (typeof p.statAccountId === 'string') base.statAccountId = p.statAccountId;
+      if (typeof p.warmCardOpen === 'boolean') base.warmCardOpen = p.warmCardOpen;
+      if (typeof p.warmProgOpen === 'boolean') base.warmProgOpen = p.warmProgOpen;
+      if (p.warmCollapsed && typeof p.warmCollapsed === 'object' && !Array.isArray(p.warmCollapsed)) {
+        Object.keys(p.warmCollapsed).forEach(function (k) {
+          if (p.warmCollapsed[k] === true) base.warmCollapsed[k] = true;
+        });
+      }
       return base;
     } catch (e) {
       return base;
@@ -1739,9 +1749,15 @@
         (warmCanGraduate(a) ? '<button class="btn sm primary" type="button" data-action="graduate-account" data-id="' + esc(a.id) + '">转为生产号</button>' : '') +
         '</div>';
     }).join('');
+    const progOpen = ui.warmProgOpen !== false;
     const tCard = tList.length
-      ? '<div class="card"><div class="card-title">新号 3 天起号进度</div>' + tInner +
-        '<div class="hint" style="margin-top:6px">每日任务清单和指标填写在「日常 SOP」页。</div></div>'
+      ? '<div class="card">' +
+        '<div class="card-head">' +
+          '<div class="card-title" style="margin:0">新号 3 天起号进度</div>' +
+          '<button class="btn sm" type="button" data-action="toggle-warm-prog" aria-expanded="' + (progOpen ? 'true' : 'false') + '">' + (progOpen ? '收起' : '展开') + '</button>' +
+        '</div>' +
+        (progOpen ? tInner + '<div class="hint" style="margin-top:6px">每日任务清单和指标填写在「日常 SOP」页。</div>' : '') +
+        '</div>'
       : '';
 
     const aList = accs.filter(function (a) { return a.role === 'A'; }).sort(function (x, y) { return y.fans - x.fans; });
@@ -1926,7 +1942,11 @@
         tasks + metric +
       '</div>';
     });
-    return '<div class="warm-item">' +
+    const collapsed = !!(ui.warmCollapsed && ui.warmCollapsed[a.id]);
+    const actionBtns =
+      (warmCanGraduate(a) ? '<button class="btn sm primary" type="button" data-action="graduate-account" data-id="' + esc(a.id) + '">转为生产号</button>' : '') +
+      '<button class="btn sm" type="button" data-action="toggle-warm-acc" data-id="' + esc(a.id) + '" aria-expanded="' + (collapsed ? 'false' : 'true') + '">' + (collapsed ? '展开' : '收起') + '</button>';
+    return '<div class="warm-item' + (collapsed ? ' collapsed' : '') + '">' +
       '<div class="warm-head">' +
         '<span class="strong">' + esc(a.nickname) + '</span>' +
         warmBadge(a) +
@@ -1934,20 +1954,27 @@
           (w.start ? '开始：' + esc(w.start) : '未设开始日期') +
           ' · 任务 ' + w.done + ' / ' + w.total +
         '</span>' +
-        (warmCanGraduate(a) ? '<button class="btn sm primary" type="button" data-action="graduate-account" data-id="' + esc(a.id) + '">转为生产号</button>' : '') +
+        '<span class="warm-actions">' + actionBtns + '</span>' +
       '</div>' +
-      (w.start ? '' : '<div class="hint" style="margin-top:4px">先在「账号」页编辑该账号，补填养号开始日期或注册日期。</div>') +
-      days +
+      (collapsed ? '' :
+        (w.start ? '' : '<div class="hint" style="margin-top:4px">先在「账号」页编辑该账号，补填养号开始日期或注册日期。</div>') +
+        days) +
     '</div>';
   }
 
   function warmCardHtml() {
     const news = state.accounts.filter(function (a) { return a.role === 'T'; });
     if (!news.length) return '';
+    const open = ui.warmCardOpen !== false;
     return '<div class="card">' +
-      '<div class="card-title">新号 3 天起号流程（' + news.length + '）</div>' +
-      '<div class="hint" style="margin-bottom:10px">按「养号开始日期」自动推进，会圈住第一个未达标的天：当天任务全勾且指标达标（Day1 新访客 99+、Day2 对标收藏 10+）才算过，已达标的天标绿；前一天达标后才能编辑下一天；超过计划日期仍未达标会标超期并预警。</div>' +
-      news.map(warmSectionHtml).join('') +
+      '<div class="card-head">' +
+        '<div class="card-title" style="margin:0">新号 3 天起号流程（' + news.length + '）</div>' +
+        '<button class="btn sm" type="button" data-action="toggle-warm-card" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? '收起' : '展开') + '</button>' +
+      '</div>' +
+      (open
+        ? '<div class="hint" style="margin-bottom:10px">按「养号开始日期」自动推进，会圈住第一个未达标的天：当天任务全勾且指标达标（Day1 新访客 99+、Day2 对标收藏 10+）才算过，已达标的天标绿；前一天达标后才能编辑下一天；超过计划日期仍未达标会标超期并预警。</div>' +
+          news.map(warmSectionHtml).join('')
+        : '') +
     '</div>';
   }
 
@@ -2495,6 +2522,21 @@
       case 'toggle-side-foot': {
         const side = document.querySelector('.side');
         if (side) side.classList.toggle('open');
+        break;
+      }
+      case 'toggle-warm-card':
+        ui.warmCardOpen = ui.warmCardOpen === false;
+        saveUi(); render();
+        break;
+      case 'toggle-warm-prog':
+        ui.warmProgOpen = ui.warmProgOpen === false;
+        saveUi(); render();
+        break;
+      case 'toggle-warm-acc': {
+        ui.warmCollapsed = ui.warmCollapsed || {};
+        if (ui.warmCollapsed[id]) delete ui.warmCollapsed[id];
+        else ui.warmCollapsed[id] = true;
+        saveUi(); render();
         break;
       }
       case 'export': exportData(); break;
