@@ -207,14 +207,27 @@
   .warm-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
   .warm-item:last-child { margin-bottom: 0; }
   .warm-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .warm-acc-toggle {
+    flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    border: 0; background: transparent; padding: 0; font-family: inherit; font-size: inherit;
+    color: inherit; text-align: left; cursor: pointer;
+  }
+  .warm-acc-toggle:hover .strong { color: var(--accent); }
   .warm-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .acc-arrow { margin-left: auto; color: var(--muted); font-size: 12px; line-height: 1; flex: 0 0 auto; }
   .warm-day { border-top: 1px solid #f0f1f3; margin-top: 10px; padding-top: 8px; }
   .warm-day.cur { border: 1px solid #93c5fd; background: #f8fbff; border-radius: 8px; padding: 8px 10px; }
   .warm-day.done { border: 1px solid #bbf7d0; background: #f6fef9; border-radius: 8px; padding: 8px 10px; }
   .warm-day.locked { opacity: .62; background: #fafafa; border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; }
   .warm-task.locked { cursor: default; }
   .warm-day.locked input { cursor: not-allowed; }
-  .warm-day-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .warm-day-title {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%;
+    border: 0; background: transparent; padding: 0; margin: 0; font-family: inherit; font-size: inherit;
+    color: inherit; text-align: left; cursor: pointer;
+  }
+  .warm-day-title:hover .strong { color: var(--accent); }
+  .warm-day-body { margin-top: 6px; }
   .warm-task { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; padding: 3px 0; cursor: pointer; }
   .warm-task input { margin-top: 2px; flex: 0 0 16px; }
   .warm-metric { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; }
@@ -370,7 +383,7 @@
   const ROLE_FULL = { A: 'A 生产号', B: 'B 老号', T: '新号' };
   const DEVICE_OPTIONS = ['iPhone 13mini', 'iPhone SE', '小米6', 'iPad', 'MacBook'];
   const B_WEEK_TARGET = 7;
-  const WARM_VISITOR_TARGET = 99;
+  const WARM_VISITOR_TARGET = 1;
   const WARM_COLLECT_TARGET = 10;
   const WARM_TASKS = {
     1: [
@@ -638,9 +651,8 @@
       schedMonth: now.getMonth(),
       schedAccountId: '',
       statAccountId: '',
-      warmCardOpen: true,
-      warmProgOpen: true,
-      warmCollapsed: {},
+      warmOpenAcc: null,
+      warmOpenDay: {},
     };
   }
   function loadUi() {
@@ -656,11 +668,11 @@
       base.schedMonth = clampNum(p.schedMonth, 0, 11, base.schedMonth);
       if (typeof p.schedAccountId === 'string') base.schedAccountId = p.schedAccountId;
       if (typeof p.statAccountId === 'string') base.statAccountId = p.statAccountId;
-      if (typeof p.warmCardOpen === 'boolean') base.warmCardOpen = p.warmCardOpen;
-      if (typeof p.warmProgOpen === 'boolean') base.warmProgOpen = p.warmProgOpen;
-      if (p.warmCollapsed && typeof p.warmCollapsed === 'object' && !Array.isArray(p.warmCollapsed)) {
-        Object.keys(p.warmCollapsed).forEach(function (k) {
-          if (p.warmCollapsed[k] === true) base.warmCollapsed[k] = true;
+      if (typeof p.warmOpenAcc === 'string') base.warmOpenAcc = p.warmOpenAcc;
+      if (p.warmOpenDay && typeof p.warmOpenDay === 'object' && !Array.isArray(p.warmOpenDay)) {
+        Object.keys(p.warmOpenDay).forEach(function (k) {
+          const v = p.warmOpenDay[k];
+          if (v === 0 || v === 1 || v === 2 || v === 3) base.warmOpenDay[k] = v;
         });
       }
       return base;
@@ -1452,6 +1464,9 @@
       ui.statAccountId = state.accounts[0] ? state.accounts[0].id : '';
     }
     if (!state.accounts.some(function (a) { return a.id === ui.schedAccountId; })) ui.schedAccountId = '';
+    if (typeof ui.warmOpenAcc === 'string' && ui.warmOpenAcc && !state.accounts.some(function (a) { return a.id === ui.warmOpenAcc && a.role === 'T'; })) {
+      ui.warmOpenAcc = null;
+    }
   }
 
   function accName(id) {
@@ -1524,7 +1539,7 @@
     const gaps = [];
     if (info.tasksDone < info.tasksTotal) gaps.push('任务 ' + info.tasksDone + '/' + info.tasksTotal);
     if (!info.metricOk) {
-      if (d === 1) gaps.push('新访客 ' + w.visitors + '/' + WARM_VISITOR_TARGET);
+      if (d === 1) gaps.push('新访客需 > 0');
       if (d === 2) gaps.push('对标收藏 ' + w.collects + '/' + WARM_COLLECT_TARGET);
     }
     return gaps.join('、');
@@ -1536,7 +1551,7 @@
     const prefix = w.overdue
       ? 'Day' + w.overdueDay + ' 超期 ' + w.overdue + ' 天'
       : 'Day' + w.firstPending + ' 待达标';
-    return prefix + ' · 新访客 ' + w.visitors + '/' + WARM_VISITOR_TARGET + ' · 对标 ' + w.collects + '/' + WARM_COLLECT_TARGET;
+    return prefix + ' · 新访客 ' + w.visitors + '（>0 达标） · 对标 ' + w.collects + '/' + WARM_COLLECT_TARGET;
   }
   function warmBadge(a) {
     const w = warmState(a);
@@ -1741,7 +1756,7 @@
       const vPct = Math.min(100, Math.round(w.visitors / WARM_VISITOR_TARGET * 100));
       const cPct = Math.min(100, Math.round(w.collects / WARM_COLLECT_TARGET * 100));
       return '<div class="prog-row"><span class="name">' + esc(a.nickname) + '</span>' + warmBadge(a) +
-        '<span class="num">新访客 ' + w.visitors + ' / ' + WARM_VISITOR_TARGET + '</span>' +
+        '<span class="num">新访客 ' + w.visitors + '（>0 达标）</span>' +
         '<div class="bar' + (w.visitors >= WARM_VISITOR_TARGET ? ' done' : '') + '"><i style="width:' + vPct + '%"></i></div>' +
         '<span class="num">对标 ' + w.collects + ' / ' + WARM_COLLECT_TARGET + '</span>' +
         '<div class="bar' + (w.collects >= WARM_COLLECT_TARGET ? ' done' : '') + '"><i style="width:' + cPct + '%"></i></div>' +
@@ -1749,15 +1764,9 @@
         (warmCanGraduate(a) ? '<button class="btn sm primary" type="button" data-action="graduate-account" data-id="' + esc(a.id) + '">转为生产号</button>' : '') +
         '</div>';
     }).join('');
-    const progOpen = ui.warmProgOpen !== false;
     const tCard = tList.length
-      ? '<div class="card">' +
-        '<div class="card-head">' +
-          '<div class="card-title" style="margin:0">新号 3 天起号进度</div>' +
-          '<button class="btn sm" type="button" data-action="toggle-warm-prog" aria-expanded="' + (progOpen ? 'true' : 'false') + '">' + (progOpen ? '收起' : '展开') + '</button>' +
-        '</div>' +
-        (progOpen ? tInner + '<div class="hint" style="margin-top:6px">每日任务清单和指标填写在「日常 SOP」页。</div>' : '') +
-        '</div>'
+      ? '<div class="card"><div class="card-title">新号 3 天起号进度</div>' + tInner +
+        '<div class="hint" style="margin-top:6px">每日任务清单和指标填写在「日常 SOP」页。</div></div>'
       : '';
 
     const aList = accs.filter(function (a) { return a.role === 'A'; }).sort(function (x, y) { return y.fans - x.fans; });
@@ -1901,15 +1910,35 @@
   }
 
   // ---------- sop ----------
-  function warmSectionHtml(a) {
+  function warmFocusDay(w) { return w.firstPending || 3; }
+  function warmOpenAccOf(news) {
+    if (typeof ui.warmOpenAcc === 'string') {
+      if (ui.warmOpenAcc === '') return '';
+      if (news.some(function (a) { return a.id === ui.warmOpenAcc; })) return ui.warmOpenAcc;
+    }
+    if (!news.length) return '';
+    const overdue = news.find(function (a) { return warmState(a).overdue > 0; });
+    if (overdue) return overdue.id;
+    const pending = news.find(function (a) { return !warmState(a).complete; });
+    return pending ? pending.id : news[0].id;
+  }
+  function warmOpenDayOf(a, w) {
+    const saved = ui.warmOpenDay ? ui.warmOpenDay[a.id] : undefined;
+    if (saved === 0) return 0;
+    if (saved === 1 || saved === 2 || saved === 3) return saved;
+    return warmFocusDay(w);
+  }
+  function warmSectionHtml(a, isOpen) {
     const w = warmState(a);
     const dayLabels = { 1: 'Day1', 2: 'Day2', 3: 'Day3' };
+    const openDay = isOpen ? warmOpenDayOf(a, w) : 0;
     let days = '';
     [1, 2, 3].forEach(function (d) {
       const info = w.dayInfo[d];
       const isFocus = w.start && w.firstPending === d;
       const isDone = !!w.start && info.qualified;
       const unlocked = !!w.start && (d === 1 || w.dayInfo[d - 1].qualified);
+      const dayOpen = openDay === d;
       const tasks = WARM_TASKS[d].map(function (task) {
         const checked = !!(w.checks[String(d)] && w.checks[String(d)][task.key]);
         return '<label class="warm-task' + (unlocked ? '' : ' locked') + '"><input type="checkbox" data-warm-acc="' + esc(a.id) + '" data-warm-day="' + d + '" data-warm-key="' + esc(task.key) + '"' + (checked ? ' checked' : '') + (unlocked ? '' : ' disabled') + '><span' + (checked ? ' class="muted"' : '') + '>' + esc(task.text) + '</span></label>';
@@ -1917,7 +1946,7 @@
       let metric = '';
       if (d === 1) {
         const ok = w.visitors >= WARM_VISITOR_TARGET;
-        metric = '<div class="warm-metric"><span class="small muted">新访客数（目标 ' + WARM_VISITOR_TARGET + '+）</span>' +
+        metric = '<div class="warm-metric"><span class="small muted">新访客数（> 0 即达标）</span>' +
           '<input type="number" min="0" max="999999" step="1" data-warm-metric="visitors" data-warm-id="' + esc(a.id) + '" value="' + w.visitors + '"' + (unlocked ? '' : ' disabled') + '>' +
           (ok ? '<span class="badge green">已达标</span>' : '<span class="badge gray">未达标</span>') + '</div>';
       } else if (d === 2) {
@@ -1927,54 +1956,66 @@
           (ok ? '<span class="badge green">已达标</span>' : '<span class="badge gray">未达标</span>') + '</div>';
       }
       const tip = d === 1
-        ? '新访客到 99+ 说明活跃度正常'
+        ? '新访客 > 0 即达标'
         : d === 2
           ? '定位：' + (a.positioning ? esc(a.positioning) : '未填（可在账号页编辑）')
           : '完成后可转为生产号';
-      days += '<div class="warm-day' + (isFocus ? ' cur' : '') + (isDone ? ' done' : '') + (unlocked ? '' : ' locked') + '">' +
-        '<div class="warm-day-title"><span class="strong">' + dayLabels[d] + '</span>' +
+      days += '<div class="warm-day' + (isFocus ? ' cur' : '') + (isDone ? ' done' : '') + (unlocked ? '' : ' locked') + (dayOpen ? ' open' : '') + '">' +
+        '<button class="warm-day-title" type="button" data-action="toggle-warm-day" data-id="' + esc(a.id) + '" data-day="' + d + '" aria-expanded="' + (dayOpen ? 'true' : 'false') + '">' +
+          '<span class="strong">' + dayLabels[d] + '</span>' +
           (isFocus ? '<span class="badge blue">待完成</span>' : '') +
           (isDone ? '<span class="badge green">已达标</span>' : '') +
           (w.overdue && w.overdueDay === d ? '<span class="badge red">超期 ' + w.overdue + ' 天</span>' : '') +
           (unlocked ? '' : '<span class="badge gray">Day' + (d - 1) + ' 达标后解锁</span>') +
           (info.planned ? '<span class="small muted">计划 ' + esc(info.planned.slice(5)) + '</span>' : '') +
-          '<span class="small muted">' + tip + '</span></div>' +
-        tasks + metric +
+          '<span class="small muted">' + tip + '</span>' +
+          '<span class="acc-arrow" aria-hidden="true">' + (dayOpen ? '▾' : '▸') + '</span>' +
+        '</button>' +
+        (dayOpen ? '<div class="warm-day-body">' + tasks + metric + '</div>' : '') +
       '</div>';
     });
-    const collapsed = !!(ui.warmCollapsed && ui.warmCollapsed[a.id]);
-    const actionBtns =
-      (warmCanGraduate(a) ? '<button class="btn sm primary" type="button" data-action="graduate-account" data-id="' + esc(a.id) + '">转为生产号</button>' : '') +
-      '<button class="btn sm" type="button" data-action="toggle-warm-acc" data-id="' + esc(a.id) + '" aria-expanded="' + (collapsed ? 'false' : 'true') + '">' + (collapsed ? '展开' : '收起') + '</button>';
-    return '<div class="warm-item' + (collapsed ? ' collapsed' : '') + '">' +
+    const canGrad = warmCanGraduate(a);
+    return '<div class="warm-item' + (isOpen ? ' open' : '') + '">' +
       '<div class="warm-head">' +
-        '<span class="strong">' + esc(a.nickname) + '</span>' +
-        warmBadge(a) +
-        '<span class="small muted">' +
-          (w.start ? '开始：' + esc(w.start) : '未设开始日期') +
-          ' · 任务 ' + w.done + ' / ' + w.total +
-        '</span>' +
-        '<span class="warm-actions">' + actionBtns + '</span>' +
+        '<button class="warm-acc-toggle" type="button" data-action="toggle-warm-acc" data-id="' + esc(a.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+          '<span class="strong">' + esc(a.nickname) + '</span>' +
+          warmBadge(a) +
+          '<span class="small muted">' +
+            (w.start ? '开始：' + esc(w.start) : '未设开始日期') +
+            ' · 任务 ' + w.done + ' / ' + w.total +
+          '</span>' +
+          '<span class="acc-arrow" aria-hidden="true">' + (isOpen ? '▾' : '▸') + '</span>' +
+        '</button>' +
+        (canGrad ? '<span class="warm-actions"><button class="btn sm primary" type="button" data-action="graduate-account" data-id="' + esc(a.id) + '">转为生产号</button></span>' : '') +
       '</div>' +
-      (collapsed ? '' :
-        (w.start ? '' : '<div class="hint" style="margin-top:4px">先在「账号」页编辑该账号，补填养号开始日期或注册日期。</div>') +
-        days) +
+      (isOpen
+        ? (w.start ? '' : '<div class="hint" style="margin-top:4px">先在「账号」页编辑该账号，补填养号开始日期或注册日期。</div>') + days
+        : '') +
     '</div>';
   }
 
   function warmCardHtml() {
     const news = state.accounts.filter(function (a) { return a.role === 'T'; });
     if (!news.length) return '';
-    const open = ui.warmCardOpen !== false;
+    const openAccId = warmOpenAccOf(news);
+    let uiChanged = false;
+    if (ui.warmOpenAcc === null && openAccId) {
+      ui.warmOpenAcc = openAccId;
+      uiChanged = true;
+    }
+    if (openAccId) {
+      const openAcc = news.find(function (a) { return a.id === openAccId; });
+      if (!ui.warmOpenDay) ui.warmOpenDay = {};
+      if (!Object.prototype.hasOwnProperty.call(ui.warmOpenDay, openAccId)) {
+        ui.warmOpenDay[openAccId] = warmFocusDay(warmState(openAcc));
+        uiChanged = true;
+      }
+    }
+    if (uiChanged) saveUi();
     return '<div class="card">' +
-      '<div class="card-head">' +
-        '<div class="card-title" style="margin:0">新号 3 天起号流程（' + news.length + '）</div>' +
-        '<button class="btn sm" type="button" data-action="toggle-warm-card" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? '收起' : '展开') + '</button>' +
-      '</div>' +
-      (open
-        ? '<div class="hint" style="margin-bottom:10px">按「养号开始日期」自动推进，会圈住第一个未达标的天：当天任务全勾且指标达标（Day1 新访客 99+、Day2 对标收藏 10+）才算过，已达标的天标绿；前一天达标后才能编辑下一天；超过计划日期仍未达标会标超期并预警。</div>' +
-          news.map(warmSectionHtml).join('')
-        : '') +
+      '<div class="card-title">新号 3 天起号流程（' + news.length + '）</div>' +
+      '<div class="hint" style="margin-bottom:10px">按「养号开始日期」自动推进，会圈住第一个未达标的天：当天任务全勾且指标达标（Day1 新访客 > 0、Day2 对标收藏 10+）才算过，已达标的天标绿；前一天达标后才能编辑下一天；超过计划日期仍未达标会标超期并预警。</div>' +
+      news.map(function (a) { return warmSectionHtml(a, a.id === openAccId); }).join('') +
     '</div>';
   }
 
@@ -2524,18 +2565,19 @@
         if (side) side.classList.toggle('open');
         break;
       }
-      case 'toggle-warm-card':
-        ui.warmCardOpen = ui.warmCardOpen === false;
-        saveUi(); render();
-        break;
-      case 'toggle-warm-prog':
-        ui.warmProgOpen = ui.warmProgOpen === false;
-        saveUi(); render();
-        break;
       case 'toggle-warm-acc': {
-        ui.warmCollapsed = ui.warmCollapsed || {};
-        if (ui.warmCollapsed[id]) delete ui.warmCollapsed[id];
-        else ui.warmCollapsed[id] = true;
+        const news = state.accounts.filter(function (a) { return a.role === 'T'; });
+        ui.warmOpenAcc = warmOpenAccOf(news) === id ? '' : id;
+        saveUi(); render();
+        break;
+      }
+      case 'toggle-warm-day': {
+        const day = Number(el.dataset.day);
+        const a = state.accounts.find(function (x) { return x.id === id; });
+        if (!a || !(day >= 1 && day <= 3)) break;
+        const cur = warmOpenDayOf(a, warmState(a));
+        ui.warmOpenDay = ui.warmOpenDay || {};
+        ui.warmOpenDay[id] = cur === day ? 0 : day;
         saveUi(); render();
         break;
       }
